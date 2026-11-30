@@ -1,0 +1,51 @@
+﻿@model RecipeBox.Models.Recipe
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="mb-3">
+    <a asp-controller="Recipes" asp-action="Index" class="btn btn-outline-secondary btn-sm">← Înapoi la rețete</a>
+</div>
+
+<div class="card shadow-sm p-4">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <span class="badge bg-secondary mb-2">@Model.Category?.CategoryName</span>
+            <h1>@Model.Title</h1>
+            <p class="text-muted">
+                ⏱ @Model.PrepTimeMinutes minute • Postat pe @Model.CreatedAt.ToString("dd MMM yyyy") • 👍 @(Model.Votes?.Count ?? 0) voturi
+            </p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ImagePath))
+    {
+        <img src="@Model.ImagePath" class="img-fluid rounded mb-3" alt="@Model.Title" style="max-height: 400px; object-fit: cover;" />
+    }
+
+    <hr />
+
+    <h4>Ingrediente</h4>
+    <p style="white-space: pre-line;">@Model.Ingredients</p>
+
+    <h4 class="mt-4">Mod de preparare</h4>
+    <p style="white-space: pre-line;">@Model.Description</p>
+
+    <hr />
+    <h4>Comentarii (@(Model.Comments?.Count ?? 0))</h4>
+    @if (Model.Comments != null && Model.Comments.Any())
+    {
+        foreach (var comment in Model.Comments)
+        {
+            <div class="border rounded p-2 mb-2">
+                <p class="mb-1">@comment.Content</p>
+                <small class="text-muted">@comment.Date.ToString("dd MMM yyyy HH:mm")</small>
+            </div>
+        }
+    }
+    else
+    {
+        <p class="text-muted">Nu există comentarii încă.</p>
+    }
+</div>

@@ -1,0 +1,35 @@
+@model List<RecipeBox.Models.Category>
+
+@{
+    ViewData["Title"] = "Categorii";
+}
+
+<h2>Categorii</h2>
+
+<p>
+    <a asp-action="New" class="btn btn-success">Adaugă categorie</a>
+</p>
+
+<table class="table">
+    <thead>
+    <tr>
+        <th>Nume categorie</th>
+        <th>Acțiuni</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var category in Model)
+    {
+        <tr>
+            <td>@category.CategoryName</td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@category.Id" class="btn btn-warning btn-sm">Editează</a>
+
+                <form asp-action="Delete" asp-route-id="@category.Id" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn-danger btn-sm">Șterge</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

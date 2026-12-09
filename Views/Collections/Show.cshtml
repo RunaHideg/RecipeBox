@@ -1,0 +1,67 @@
+﻿@model RecipeBox.Models.Collection
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"> <- Inapoi la colectii</a>
+</div>
+
+@if (ViewBag.Message != null)
+{
+    <div class="alert alert-success">@ViewBag.Message</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">@Model.Name</h1>
+        @if (Model.IsPublic)
+        {
+            <span class="bagde bg-success">Colectie publica</span>
+        }
+        else
+        {
+            <span class="bagde bg-secondary">Colectie privata</span>
+        }
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Editeaza</a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline"
+            onsubmit="return confirm('Esti sigur ca vrei sa stergi aceasta colectie?');">
+            <button type="submit" class="btn btn-outline-danger">Sterge</button>
+        </form>
+    </div>
+</div>
+
+@if (!Model.GetRecipeCollections.Any())
+{
+    <div class="alert alert-light border">
+        Aceasta colectie nu contine retete inca. Intra pe o reteta din pagina <a asp-controller="Recipes" asp-action="Index">Retete</a> pentru a o salva aici.
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var rc in Model.GetRecipeCollections)
+        {
+            var recipe = rc.Recipe;
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    @if (!string.IsNullOrEmpty(recipe.ImagePath))
+                    {
+                        <img src="/@recipe.ImagePath.TrimStart('/')" class="card-img-top" alt="@recipe.Title" style="height: 180px; object-fit: cover;" />
+                    }
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-between">
+                    <a asp-controller="Recipe" asp-action="Show" asp-route-id="@recipe.Id" class="btn btn-sm btn-primary">Vezi reteta</a>
+                    <form asp-action="RemoveRecipe" method="post" class="d-inline">
+                        <input type="hidden" name="collectionId" value="@Model.Id" />
+                        <input type="hidden" name="recipeId" value="@recipe.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Elimina</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}

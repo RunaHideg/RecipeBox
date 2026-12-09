@@ -5,6 +5,11 @@
 
 <h1 class="mb-4">Rețete RecipeBox</h1>
 
+@if (ViewBag.Message != null)
+{
+    <div class="alert alert-success">@ViewBag.Message</div>
+}
+
 <div class="row">
     @foreach (var recipe in Model)
     {
@@ -28,4 +33,29 @@
             </div>
         </div>
     }
+</div>
+
+<div>
+    <nav aria-label="Paginare rețete">
+        <ul class="pagination">
+            <li class="page-item">
+                <a class="page-link" href="@ViewBag.PaginatedBaseUrl=1" aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+
+            @for (int i = 1; i <= ViewBag.lastPage; i++)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@ViewBag.PaginatedBaseUrl=@i">@i</a>
+                </li>
+            }
+
+            <li class="page-item">
+                <a class="page-link" href="@ViewBag.PaginatedBaseUrl=@(ViewBag.lastPage)" aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
 </div>

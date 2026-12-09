@@ -1,5 +1,14 @@
 ﻿@model RecipeBox.Models.Recipe
 
+@if (ViewBag.Message != null)
+{
+    <div class="alert alert-success">@ViewBag.Message</div>
+}
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-warning">@ViewBag.Error</div>
+}
+
 @{
     ViewData["Title"] = Model.Title;
 }
@@ -26,11 +35,46 @@
 
     <hr />
 
+    <div class="card shadow-sm p-3 mt-3 mb-4">
+        <h5 class="mb-3">Salvează rețeta într-o colecție</h5>
+
+        @{
+            var collectionsList = ViewBag.Collections as IEnumerable<SelectListItem>;
+        }
+
+        @if (collectionsList != null && collectionsList.Any())
+        {
+            <form asp-controller="Collections" asp-action="AddRecipe" method="post" class="d-flex gap-2">
+                <input type="hidden" name="recipeId" value="@Model.Id" />
+
+                <select name="collectionId" asp-items="collectionsList" class="form-select" required>
+                    <option value="" disabled selected>-- Alege o colecție --</option>
+                </select>
+
+                <button type="submit" class="btn btn-primary text-nowrap">Adaugă în colecție</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-muted mb-0">
+                Nu ai nicio colecție creată încă.
+                <a asp-controller="Collections" asp-action="New">Creează prima ta colecție</a> pentru a salva această rețetă.
+            </p>
+        }
+    </div>
+
     <h4>Ingrediente</h4>
     <p style="white-space: pre-line;">@Model.Ingredients</p>
 
     <h4 class="mt-4">Mod de preparare</h4>
     <p style="white-space: pre-line;">@Model.Description</p>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+        <form asp-controller="Recipes" asp-action="Delete" asp-route-id="@Model.Id" method="post"
+              onsubmit="return confirm('Sigur vrei să ștergi această rețetă?');">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Șterge rețeta</button>
+        </form>
+    </div>
 
     <hr />
     <h4>Comentarii (@(Model.Comments?.Count ?? 0))</h4>

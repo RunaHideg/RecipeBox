@@ -1,0 +1,58 @@
+﻿@model IEnumerable<RecipeBox.Models.Collection>
+@{
+    ViewData["Title"] = "Colectiile mele";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Colectii de retete</h1>
+    <a asp-action="New" class="btn btn-primary">+ Colectie Noua</a>
+</div>
+
+@if (ViewBag.Message != null)
+{
+    <div class="alert alert-success">@ViewBag.Message</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Nu ai creat nicio colectie inca. Apasa pe <strong>+ Colectie Noua</strong> pentru a incepe.
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0">@item.Name</h5>
+                            @if (item.IsPublic)
+                            {
+                                <span class="badge bg-success">Publica</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Privata</span>
+                            }
+                        </div>
+                        <p class="text-muted mb-0">
+                            @item.GetRecipeCollections.Count @(item.GetRecipeCollections.Count == 1 ? "reteta" : "retete")
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent d-flex gap-2">
+                        <a asp-action="Show" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Deschide</a>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Editeaza</a>
+
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="ms-auto"
+                                onsubmit="return confirm('Esti sigur ca vrei sa stergi aceasta colectie?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sterge</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

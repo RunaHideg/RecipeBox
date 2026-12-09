@@ -1,0 +1,37 @@
+﻿@model RecipeBox.Models.Collection
+
+@{
+    ViewData["Title"] = "Colecție nouă";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm p-4">
+            <h2 class="mb-3">Creează o colecție nouă</h2>
+
+            <form asp-action="New" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">Numele colecției</label>
+                    <input asp-for="Name" class="form-control" placeholder="ex: Idei pentru cină, Deserturi rapide..." />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="IsPublic" class="form-check-input" />
+                    <label asp-for="IsPublic" class="form-check-label">Colecție publică (vizibilă și pentru alți utilizatori)</label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Salvează colecția</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Anulează</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

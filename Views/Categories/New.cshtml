@@ -1,0 +1,18 @@
+@model RecipeBox.Models.Category
+
+@{
+    ViewData["Title"] = "Adaugă categorie";
+}
+
+<h2>Adaugă categorie</h2>
+
+<form asp-action="New" method="post">
+    <div class="mb-3">
+        <label asp-for="CategoryName" class="form-label">Nume categorie</label>
+        <input asp-for="CategoryName" class="form-control" />
+        <span asp-validation-for="CategoryName" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-success">Salvează</button>
+    <a asp-action="Index" class="btn btn-secondary">Înapoi</a>
+</form>

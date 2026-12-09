@@ -1,0 +1,64 @@
+@model RecipeBox.Models.Recipe
+
+@{
+    ViewData["Title"] = "Adaugă rețetă";
+}
+
+<h2>Adaugă rețetă</h2>
+
+<form asp-action="New" method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label">Titlu rețetă</label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="CategoryId" class="form-label">Categorie</label>
+        <select asp-for="CategoryId" asp-items="@Model.Categ" class="form-select">
+            <option value="">-- Selectează categoria --</option>
+        </select>
+        <span asp-validation-for="CategoryId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Ingredients" class="form-label">Ingrediente</label>
+        <textarea asp-for="Ingredients" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="Ingredients" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label">Mod de preparare</label>
+        <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="PrepTimeMinutes" class="form-label">Timp de preparare (minute)</label>
+            <input asp-for="PrepTimeMinutes" type="number" class="form-control" />
+            <span asp-validation-for="PrepTimeMinutes" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="Servings" class="form-label">Număr de porții</label>
+            <input asp-for="Servings" type="number" class="form-control" />
+            <span asp-validation-for="Servings" class="text-danger"></span>
+        </div>
+        
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Imagine rețetă</label>
+        <input type="file" name="ImageFile" accept="image/*" class="form-control" />
+        <span asp-validation-for="ImagePath" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="VideoUrl" class="form-label">Link Video (YouTube / Embed)</label>
+        <input asp-for="VideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
+        <span asp-validation-for="VideoUrl" class="text-danger"></span>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Salvează rețeta</button>
+    <a asp-action="Index" class="btn btn-secondary">Înapoi</a>
+</form>

@@ -11,13 +11,14 @@
 }
 
 <div class="row">
+    <a asp-controller="Recipes" asp-action="New" class="btn btn-success">Adaugă rețetă</a>
     @foreach (var recipe in Model)
     {
         <div class="col-md-4 mb-4">
             <div class="card h-100 shadow-sm">
                 @if (!string.IsNullOrEmpty(recipe.ImagePath))
                 {
-                    <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;" />
+                    <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;"/>
                 }
                 <div class="card-body">
                     <span class="badge bg-secondary mb-2">@recipe.Category?.CategoryName</span>
@@ -29,6 +30,7 @@
                     <a asp-controller="Recipes" asp-action="Show" asp-route-id="@recipe.Id" class="btn btn-sm btn-primary">
                         Vezi rețeta
                     </a>
+                    <a asp-controller="Recipes" asp-action="Edit" asp-route-id="@recipe.Id" class="btn btn-warning btn-sm">Editează</a>
                 </div>
             </div>
         </div>

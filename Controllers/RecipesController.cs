@@ -3,14 +3,18 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox.Data;
 using RecipeBox.Models; 
-
+using Microsoft.AspNetCore.Mvc.Rendering;
 namespace RecipeBox.Controllers;
 
 public class RecipesController : Controller
-{
-    private readonly ApplicationDbContext db;
-    public RecipesController(ApplicationDbContext context)
-    { db = context; }
+{   private readonly ApplicationDbContext db;
+    private readonly IWebHostEnvironment _env;
+
+    public RecipesController(ApplicationDbContext context, IWebHostEnvironment env)
+    {
+        db = context;
+        _env = env;
+    }
     public async Task<IActionResult> Index()
     {
         if(TempData.ContainsKey("message"))
@@ -74,6 +78,109 @@ public class RecipesController : Controller
             })
             .ToListAsync();
         return View(recipe);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> New()
+    {
+        Recipe recipe = new Recipe();
+        recipe.Categ = await GetAllCategories();
+        return View(recipe);
+    }
+    [HttpPost]
+    public async Task<IActionResult> New(Recipe recipe,IFormFile? ImageFile)
+    {   var imagePath = await SaveImageAsync(ImageFile);
+        if (ModelState.IsValid)
+        {   recipe.ImagePath = imagePath;
+            db.Recipes.Add(recipe);
+           await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+        recipe.Categ = await GetAllCategories();
+        return View(recipe);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {   var recipe = await db.Recipes.FindAsync(id);
+        if (recipe == null)
+            return NotFound();
+        recipe.Categ = await GetAllCategories();
+        return View(recipe);
+    }
+    
+    [HttpPost]
+    public async Task<IActionResult> Edit(int id, Recipe requestRecipe, IFormFile? ImageFile)
+    {   var recipe =await db.Recipes.FindAsync(id);
+        if (recipe == null)
+            return NotFound();
+        var newImagePath = await SaveImageAsync(ImageFile);
+        if (ModelState.IsValid)
+        { recipe.Title = requestRecipe.Title;
+            recipe.Description = requestRecipe.Description;
+            recipe.Ingredients = requestRecipe.Ingredients;
+            recipe.PrepTimeMinutes = requestRecipe.PrepTimeMinutes;
+            recipe.Servings = requestRecipe.Servings;
+            recipe.CategoryId = requestRecipe.CategoryId;
+            recipe.VideoUrl = requestRecipe.VideoUrl;
+            if (newImagePath != null)
+            {
+                recipe.ImagePath = newImagePath;
+            }
+            requestRecipe.ImagePath = recipe.ImagePath;
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        requestRecipe.Categ = await GetAllCategories();
+        return View(requestRecipe);
+    }
+    [NonAction]
+    private async Task<string?> SaveImageAsync(IFormFile? imageFile)
+    {
+        if (imageFile == null || imageFile.Length == 0)
+        {
+            return null;
+        }
+
+        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+        var extension = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(extension))
+        {
+            ModelState.AddModelError("ImagePath", "Sunt permise doar imagini (.jpg, .jpeg, .png, .gif, .webp).");
+            return null;
+        }
+
+        var uploadsFolder = Path.Combine(_env.WebRootPath, "images", "recipes");
+        Directory.CreateDirectory(uploadsFolder); // Creează folderul automat dacă nu există
+
+        var uniqueFileName = Guid.NewGuid().ToString() + extension;
+        var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+        using (var fileStream = new FileStream(filePath, FileMode.Create))
+        {
+            await imageFile.CopyToAsync(fileStream);
+        }
+
+        return "/images/recipes/" + uniqueFileName;
+    }
+    [NonAction]
+    public async Task<IEnumerable<SelectListItem>> GetAllCategories()
+    {
+        var selectList = new List<SelectListItem>();
+        var categories = await db.Categories.ToListAsync();
+
+        foreach (var category in categories)
+        {
+            selectList.Add(new SelectListItem
+            {
+                Value = category.Id.ToString(),
+                Text = category.CategoryName
+            });
+        }
+
+        return selectList;
     }
 
     [HttpPost]

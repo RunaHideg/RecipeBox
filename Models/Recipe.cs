@@ -31,7 +31,7 @@ public class Recipe
     [Required(ErrorMessage = "Categoria este obligatorie")]
     public int CategoryId { get; set; }
 
-    public virtual Category Category { get; set; } = null!;
+    public virtual Category? Category { get; set; }
 
     public string? UserId {  get; set; } // de modificat aici in Sprint3 (!!)
 

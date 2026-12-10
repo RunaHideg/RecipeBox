@@ -33,13 +33,14 @@ public class Recipe
 
     public virtual Category? Category { get; set; }
 
-    public string? UserId {  get; set; } // de modificat aici in Sprint3 (!!)
+    public string? UserId {  get; set; }
+    public virtual ApplicationUser? User { get; set; }
 
     public virtual ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public virtual ICollection<Vote> Votes { get; set; } = new List<Vote>();
     public virtual ICollection<RecipeCollection> RecipeCollections { get; set; } = new List<RecipeCollection>();
     public virtual ICollection<RecipeTag> RecipeTags { get; set; } = new List<RecipeTag>();
 
-    [NotMapped] // de completat in Sprint 2 (!!)
+    [NotMapped] 
     public IEnumerable<SelectListItem> Categ {  get; set; } = Enumerable.Empty<SelectListItem>();
 }

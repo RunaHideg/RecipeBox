@@ -15,5 +15,6 @@ public class Comment
     public int RecipeId { get; set; }
     public virtual Recipe Recipe { get; set; } = null!;
 
-    public string? UserId { get; set; } // de modificat in Sprint 3 (!!)
+    public string? UserId { get; set; } 
+    public virtual ApplicationUser? User { get; set; }
 }

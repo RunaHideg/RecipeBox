@@ -13,6 +13,7 @@ public class Collection
     public bool IsPublic { get; set; } = true; 
 
     public string? UsedId { get; set; }
+    public virtual ApplicationUser? User{ get; set; }
 
     public virtual ICollection<RecipeCollection> GetRecipeCollections { get; set; } = new List<RecipeCollection>();
 }

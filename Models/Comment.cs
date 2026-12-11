@@ -13,7 +13,7 @@ public class Comment
     public DateTime Date = DateTime.Now;
 
     public int RecipeId { get; set; }
-    public virtual Recipe Recipe { get; set; } = null!;
+    public virtual Recipe? Recipe { get; set; } = null!;
 
     public string? UserId { get; set; } 
     public virtual ApplicationUser? User { get; set; }

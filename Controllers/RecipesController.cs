@@ -1,23 +1,35 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox.Data;
-using RecipeBox.Models; 
-using Microsoft.AspNetCore.Mvc.Rendering;
+using RecipeBox.Models;
+
 namespace RecipeBox.Controllers;
 
 public class RecipesController : Controller
-{   private readonly ApplicationDbContext db;
+{
+    private readonly ApplicationDbContext db;
     private readonly IWebHostEnvironment _env;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
 
-    public RecipesController(ApplicationDbContext context, IWebHostEnvironment env)
+    public RecipesController(
+        ApplicationDbContext context,
+        IWebHostEnvironment env,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager)
     {
         db = context;
         _env = env;
+        _userManager = userManager;
+        _roleManager = roleManager;
     }
+
     public async Task<IActionResult> Index()
     {
-        if(TempData.ContainsKey("message"))
+        if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
         }
@@ -47,12 +59,15 @@ public class RecipesController : Controller
 
         return View(paginatedRecipes);
     }
+
+    [HttpGet]
     public async Task<IActionResult> Show(int id)
     {
         var recipe = await db.Recipes
             .Include(r => r.Category)
             .Include(r => r.Votes)
             .Include(r => r.Comments)
+                .ThenInclude(c => c.User)
             .FirstOrDefaultAsync(r => r.Id == id);
 
         if (recipe == null)
@@ -60,9 +75,12 @@ public class RecipesController : Controller
             return NotFound();
         }
 
-        if(TempData.ContainsKey("message"))
+        SetAccessRights();
+
+        if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
+            ViewBag.Alert = TempData["messageType"];
         }
         if (TempData.ContainsKey("error"))
         {
@@ -77,7 +95,57 @@ public class RecipesController : Controller
                 Text = c.Name,
             })
             .ToListAsync();
+
         return View(recipe);
+    }
+
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> Show([FromForm] Comment comm)
+    {
+        comm.Date = DateTime.Now;
+        comm.UserId = _userManager.GetUserId(User);
+
+        if (ModelState.IsValid)
+        {
+            db.Comments.Add(comm);
+            await db.SaveChangesAsync();
+            return Redirect("/Recipes/Show/" + comm.RecipeId);
+        }
+        else
+        {
+            var recipe = await db.Recipes
+                .Include(r => r.Category)
+                .Include(r => r.Votes)
+                .Include(r => r.Comments)
+                    .ThenInclude(c => c.User)
+                .FirstOrDefaultAsync(r => r.Id == comm.RecipeId);
+
+            if (recipe == null)
+            {
+                return NotFound();
+            }
+
+            SetAccessRights();
+
+            ViewBag.Collections = await db.Collections
+                .OrderBy(c => c.Name)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = c.Name,
+                })
+                .ToListAsync();
+
+            return View(recipe);
+        }
+    }
+
+    [NonAction]
+    private void SetAccessRights()
+    {
+        ViewBag.UserCurent = _userManager.GetUserId(User);
+        ViewBag.EsteAdmin = User.IsInRole("Admin");
     }
 
     [HttpGet]
@@ -87,13 +155,16 @@ public class RecipesController : Controller
         recipe.Categ = await GetAllCategories();
         return View(recipe);
     }
+
     [HttpPost]
-    public async Task<IActionResult> New(Recipe recipe,IFormFile? ImageFile)
-    {   var imagePath = await SaveImageAsync(ImageFile);
+    public async Task<IActionResult> New(Recipe recipe, IFormFile? ImageFile)
+    {
+        var imagePath = await SaveImageAsync(ImageFile);
         if (ModelState.IsValid)
-        {   recipe.ImagePath = imagePath;
+        {
+            recipe.ImagePath = imagePath;
             db.Recipes.Add(recipe);
-           await db.SaveChangesAsync();
+            await db.SaveChangesAsync();
             return RedirectToAction("Index");
         }
         recipe.Categ = await GetAllCategories();
@@ -102,21 +173,24 @@ public class RecipesController : Controller
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
-    {   var recipe = await db.Recipes.FindAsync(id);
+    {
+        var recipe = await db.Recipes.FindAsync(id);
         if (recipe == null)
             return NotFound();
         recipe.Categ = await GetAllCategories();
         return View(recipe);
     }
-    
+
     [HttpPost]
     public async Task<IActionResult> Edit(int id, Recipe requestRecipe, IFormFile? ImageFile)
-    {   var recipe =await db.Recipes.FindAsync(id);
+    {
+        var recipe = await db.Recipes.FindAsync(id);
         if (recipe == null)
             return NotFound();
         var newImagePath = await SaveImageAsync(ImageFile);
         if (ModelState.IsValid)
-        { recipe.Title = requestRecipe.Title;
+        {
+            recipe.Title = requestRecipe.Title;
             recipe.Description = requestRecipe.Description;
             recipe.Ingredients = requestRecipe.Ingredients;
             recipe.PrepTimeMinutes = requestRecipe.PrepTimeMinutes;
@@ -135,6 +209,7 @@ public class RecipesController : Controller
         requestRecipe.Categ = await GetAllCategories();
         return View(requestRecipe);
     }
+
     [NonAction]
     private async Task<string?> SaveImageAsync(IFormFile? imageFile)
     {
@@ -153,7 +228,7 @@ public class RecipesController : Controller
         }
 
         var uploadsFolder = Path.Combine(_env.WebRootPath, "images", "recipes");
-        Directory.CreateDirectory(uploadsFolder); // Creează folderul automat dacă nu există
+        Directory.CreateDirectory(uploadsFolder);
 
         var uniqueFileName = Guid.NewGuid().ToString() + extension;
         var filePath = Path.Combine(uploadsFolder, uniqueFileName);
@@ -165,6 +240,7 @@ public class RecipesController : Controller
 
         return "/images/recipes/" + uniqueFileName;
     }
+
     [NonAction]
     public async Task<IEnumerable<SelectListItem>> GetAllCategories()
     {
@@ -194,12 +270,12 @@ public class RecipesController : Controller
             .Include(r => r.Votes)
             .FirstOrDefaultAsync(r => r.Id == id);
 
-        if(recipe is null)
+        if (recipe is null)
         {
             return NotFound();
         }
 
-        if(recipe.RecipeCollections.Any())
+        if (recipe.RecipeCollections.Any())
         {
             db.RecipeCollections.RemoveRange(recipe.RecipeCollections);
         }
@@ -207,7 +283,7 @@ public class RecipesController : Controller
         {
             db.RecipeTags.RemoveRange(recipe.RecipeTags);
         }
-        if(recipe.Comments.Any())
+        if (recipe.Comments.Any())
         {
             db.Comments.RemoveRange(recipe.Comments);
         }
@@ -221,5 +297,43 @@ public class RecipesController : Controller
 
         TempData["message"] = "Reteta a fost stearsa :)";
         return RedirectToAction("Index");
+    }
+
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> ToggleVote(int id)
+    {
+        var recipe = await db.Recipes.FindAsync(id);
+        if (recipe == null)
+        {
+            return NotFound();
+        }
+
+        var userId = _userManager.GetUserId(User);
+        if (userId == null)
+        {
+            return RedirectToAction("Show", new { id });
+        }
+
+        var existingVote = await db.Votes
+            .FirstOrDefaultAsync(v => v.RecipeId == id && v.UserId == userId);
+
+        if (existingVote != null)
+        {
+            db.Votes.Remove(existingVote);
+            TempData["message"] = "Votul a fost eliminat.";
+        }
+        else
+        {
+            db.Votes.Add(new Vote
+            {
+                RecipeId = id,
+                UserId = userId
+            });
+            TempData["message"] = "Ai votat rețeta!";
+        }
+
+        await db.SaveChangesAsync();
+        return RedirectToAction("Show", new { id });
     }
 }

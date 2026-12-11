@@ -2,7 +2,7 @@
 
 @if (ViewBag.Message != null)
 {
-    <div class="alert alert-success">@ViewBag.Message</div>
+    <div class="alert @(ViewBag.Alert ?? "alert-success")">@ViewBag.Message</div>
 }
 @if (ViewBag.Error != null)
 {
@@ -77,14 +77,43 @@
     </div>
 
     <hr />
-    <h4>Comentarii (@(Model.Comments?.Count ?? 0))</h4>
+
+    <h4 class="mb-3">Comentarii (@(Model.Comments?.Count ?? 0))</h4>
+
     @if (Model.Comments != null && Model.Comments.Any())
     {
-        foreach (var comment in Model.Comments)
+        @foreach (var comment in Model.Comments.OrderByDescending(c => c.Date))
         {
-            <div class="border rounded p-2 mb-2">
-                <p class="mb-1">@comment.Content</p>
-                <small class="text-muted">@comment.Date.ToString("dd MMM yyyy HH:mm")</small>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong>@(comment.User?.UserName ?? "Utilizator")</strong>
+                        <small class="text-muted">@comment.Date.ToString("dd MMM yyyy HH:mm")</small>
+                    </div>
+
+                    <p class="mb-2" style="white-space: pre-line;">@comment.Content</p>
+
+                    @if (comment.UserId == ViewBag.UserCurent || ViewBag.EsteAdmin == true)
+                    {
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-sm btn-outline-primary"
+                               asp-controller="Comments"
+                               asp-action="Edit"
+                               asp-route-id="@comment.Id">
+                                Editează
+                            </a>
+
+                            <form method="post"
+                                  asp-controller="Comments"
+                                  asp-action="Delete"
+                                  asp-route-id="@comment.Id">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    Șterge
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
             </div>
         }
     }
@@ -92,4 +121,34 @@
     {
         <p class="text-muted">Nu există comentarii încă.</p>
     }
+
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Adaugă un comentariu</h5>
+
+            <form method="post" asp-controller="Recipes" asp-action="Show">
+                <input type="hidden" name="RecipeId" value="@Model.Id" />
+
+                <div class="mb-3">
+                    <label for="Content" class="form-label">Comentariul tău</label>
+                    <textarea id="Content" name="Content" rows="3" class="form-control"
+                              placeholder="Scrie părerea ta despre această rețetă..."></textarea>
+                    <span class="text-danger" data-valmsg-for="Content" data-valmsg-replace="true"></span>
+                </div>
+
+                <button type="submit" class="btn btn-success">Adaugă comentariu</button>
+            </form>
+        </div>
+    </div>
 </div>
+
+@{
+    var currentUserId = ViewBag.UserCurent as string;
+    var hasVoted = currentUserId != null && (Model.Votes?.Any(v => v.UserId == currentUserId) ?? false);
+}
+
+<form asp-controller="Recipes" asp-action="ToggleVote" asp-route-id="@Model.Id" method="post" class="d-inline">
+    <button type="submit" class="btn btn-sm @(hasVoted ? "btn-primary" : "btn-outline-primary")">
+        👍 @(hasVoted ? "Votat" : "Votează") (@(Model.Votes?.Count ?? 0))
+    </button>
+</form>

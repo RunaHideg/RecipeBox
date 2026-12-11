@@ -75,7 +75,6 @@ public class RecipesController : Controller
 
         ViewBag.lastPage = Math.Ceiling((float)totalItems / (float)_perPage);
         ViewBag.PaginatedBaseUrl = "/Recipes/Index/?page";
-
         return View(paginatedRecipes);
     }
 

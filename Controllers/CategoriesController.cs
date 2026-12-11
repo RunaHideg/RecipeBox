@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RecipeBox.Data;
 using RecipeBox.Models;
 
 namespace RecipeBox.Controllers;
+[Authorize(Roles = "Admin")]
 public class CategoriesController : Controller
 {
     private readonly ApplicationDbContext _db;

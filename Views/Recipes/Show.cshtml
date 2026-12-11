@@ -129,12 +129,15 @@
                     @if (comment.UserId == ViewBag.UserCurent || ViewBag.EsteAdmin == true)
                     {
                         <div class="d-flex gap-2">
-                            <a class="btn btn-sm btn-outline-primary"
-                               asp-controller="Comments"
-                               asp-action="Edit"
-                               asp-route-id="@comment.Id">
-                                Editează
-                            </a>
+                            @if (comment.UserId == ViewBag.UserCurent)
+                            {
+                                <a class="btn btn-sm btn-outline-primary"
+                                asp-controller="Comments"
+                                asp-action="Edit"
+                                asp-route-id="@comment.Id">
+                                    Editează
+                                </a>                        
+                            }
 
                             <form method="post"
                                   asp-controller="Comments"

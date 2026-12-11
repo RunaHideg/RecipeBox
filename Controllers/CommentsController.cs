@@ -58,7 +58,7 @@ public class CommentsController : Controller
             return NotFound();
         }
 
-        if (comm.UserId == _userManager.GetUserId(User) || User.IsInRole("Admin"))
+        if (comm.UserId == _userManager.GetUserId(User))
         {
             return View(comm);
         }
@@ -81,7 +81,7 @@ public class CommentsController : Controller
             return NotFound();
         }
 
-        if (!User.IsInRole("Admin") && comm.UserId != _userManager.GetUserId(User))
+        if (User.IsInRole("Admin") && comm.UserId != _userManager.GetUserId(User))
         {
             TempData["message"] = "Nu aveți dreptul să editați comentariul";
             TempData["messageType"] = "alert-danger";

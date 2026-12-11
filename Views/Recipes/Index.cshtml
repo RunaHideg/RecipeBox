@@ -12,6 +12,13 @@
 
 <div class="row">
     <a asp-controller="Recipes" asp-action="New" class="btn btn-success">Adaugă rețetă</a>
+    <form method="get" asp-action="Index" class="d-flex align-items-center gap-2 mb-3">
+        <select name="sortOrder" class="form-select w-auto">
+            <option value="recent" selected="@((ViewBag.SortOrder as string) != "popular")">Recente</option>
+            <option value="popular" selected="@((ViewBag.SortOrder as string) == "popular")">Populare</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Filtrează</button>
+    </form>
     @foreach (var recipe in Model)
     {
         <div class="col-md-4 mb-4">

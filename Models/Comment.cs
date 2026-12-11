@@ -10,7 +10,7 @@ public class Comment
     [Required(ErrorMessage = "Continutul comentariului este obligatoriu")]
     public string Content { get; set; } = string.Empty;
 
-    public DateTime Date = DateTime.Now;
+    public DateTime Date { get; set; }
 
     public int RecipeId { get; set; }
     public virtual Recipe? Recipe { get; set; } = null!;

@@ -45,39 +45,54 @@ public class RecipesController : Controller
         ViewBag.EsteAdmin = User.IsInRole("Admin");
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? sortOrder = "recent", int page = 1)
+{
+    if (TempData.ContainsKey("message"))
     {
-        if (TempData.ContainsKey("message"))
-        {
-            ViewBag.Message = TempData["message"];
-        }
-
-        int _perPage = 3;
-
-        var recipes = db.Recipes
-            .Include(r => r.Category)
-            .Include(r => r.Votes)
-            .OrderByDescending(r => r.CreatedAt);
-
-        var totalItems = await recipes.CountAsync();
-        var currentPage = Convert.ToInt32(HttpContext.Request.Query["page"]);
-        var offset = 0;
-
-        if (!currentPage.Equals(0))
-        {
-            offset = (currentPage - 1) * _perPage;
-        }
-
-        var paginatedRecipes = await recipes
-            .Skip(offset)
-            .Take(_perPage)
-            .ToListAsync();
-
-        ViewBag.lastPage = Math.Ceiling((float)totalItems / (float)_perPage);
-        ViewBag.PaginatedBaseUrl = "/Recipes/Index/?page";
-
-        return View(paginatedRecipes);
+        ViewBag.Message = TempData["message"];
     }
+
+    const int pageSize = 3;
+    if (page < 1)
+    {
+        page = 1;
+    }
+
+    IQueryable<Recipe> recipes = db.Recipes
+        .Include(r => r.Category)
+        .Include(r => r.Votes);
+
+    sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "recent" : sortOrder.ToLower();
+
+    recipes = sortOrder switch
+    {
+        "popular" => recipes
+            .OrderByDescending(r => r.Votes.Count)
+            .ThenByDescending(r => r.Id),
+        _ => recipes
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Id)
+    };
+
+    var totalItems = await recipes.CountAsync();
+    var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+    if (page > totalPages)
+    {
+        page = totalPages;
+    }
+
+    var paginatedRecipes = await recipes
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .ToListAsync();
+
+    ViewBag.SortOrder = sortOrder;
+    ViewBag.CurrentPage = page;
+    ViewBag.TotalPages = totalPages;
+    ViewBag.UserCurent = _userManager.GetUserId(User);
+
+    return View(paginatedRecipes);
+}
 
     [HttpGet]
     public async Task<IActionResult> Show(int id)
@@ -159,6 +174,7 @@ public class RecipesController : Controller
                 Text = c.Name,
             })
             .ToListAsync();
+
 
         return View(recipe);
     }

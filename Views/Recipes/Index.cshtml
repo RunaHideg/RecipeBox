@@ -1,6 +1,11 @@
 ﻿@model IEnumerable<RecipeBox.Models.Recipe>
 @{
     ViewData["Title"] = "Toate rețetele";
+    var encodedSearch = Uri.EscapeDataString((ViewBag.SearchString as string) ?? "");
+    string PageUrl(int page) => string.IsNullOrEmpty(encodedSearch)
+        ? $"/Recipes/Index?page={page}"
+        : $"/Recipes/Index?searchString={encodedSearch}&page={page}";
+    int lastPage = Convert.ToInt32(ViewBag.lastPage ?? 1);
 }
 
 <h1 class="mb-4">Rețete RecipeBox</h1>
@@ -10,59 +15,86 @@
     <div class="alert alert-success">@ViewBag.Message</div>
 }
 
-<div class="mb-3">
-    @if (User.Identity != null && User.Identity.IsAuthenticated)
-    {
-        <a asp-controller="Recipes" asp-action="New" class="btn btn-success">Adaugă rețetă</a>
-    }
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        @if (User.Identity != null && User.Identity.IsAuthenticated)
+        {
+            <a asp-controller="Recipes" asp-action="New" class="btn btn-success">Adaugă rețetă</a>
+        }
+    </div>
+
+    <form asp-controller="Recipes" asp-action="Index" method="get" class="d-flex gap-2" style="min-width: 280px; max-width: 480px; flex: 1;">
+        <input type="text"
+               name="searchString"
+               value="@ViewBag.SearchString"
+               class="form-control"
+               placeholder="Caută după titlu, ingredient sau descriere..." />
+        <button type="submit" class="btn btn-primary">Caută</button>
+        @if (!string.IsNullOrEmpty(ViewBag.SearchString as string))
+        {
+            <a asp-controller="Recipes" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        }
+    </form>
 </div>
 
-<div class="row">
-    @foreach (var recipe in Model)
-    {
-        <div class="col-md-4 mb-4">
-            <div class="card h-100 shadow-sm">
-                @if (!string.IsNullOrEmpty(recipe.ImagePath))
-                {
-                    <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;" />
-                }
-                <div class="card-body">
-                    <span class="badge bg-secondary mb-2">@recipe.Category?.CategoryName</span>
-                    <h5 class="card-title">@recipe.Title</h5>
-                    <p class="card-text">@recipe.Description</p>
-                </div>
-                <div class="card-footer d-flex justify-content-between align-items-center">
-                    <small class="text-muted">⏱ @recipe.PrepTimeMinutes min • 👍 @(recipe.Votes?.Count ?? 0)</small>
-                    <a asp-controller="Recipes" asp-action="Show" asp-route-id="@recipe.Id" class="btn btn-sm btn-primary">
-                        Vezi rețeta
-                    </a>
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Nu s-a găsit nicio rețetă care să corespundă căutării.
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var recipe in Model)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    @if (!string.IsNullOrEmpty(recipe.ImagePath))
+                    {
+                        <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;" />
+                    }
+                    <div class="card-body">
+                        <span class="badge bg-secondary mb-2">@recipe.Category?.CategoryName</span>
+                        <h5 class="card-title">@recipe.Title</h5>
+                        <p class="card-text">@recipe.Description</p>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between align-items-center">
+                        <small class="text-muted">⏱ @recipe.PrepTimeMinutes min • 👍 @(recipe.Votes?.Count ?? 0)</small>
+                        <a asp-controller="Recipes" asp-action="Show" asp-route-id="@recipe.Id" class="btn btn-sm btn-primary">
+                            Vezi rețeta
+                        </a>
+                    </div>
                 </div>
             </div>
-        </div>
-    }
-</div>
+        }
+    </div>
+}
 
-<div>
-    <nav aria-label="Paginare rețete">
-        <ul class="pagination">
-            <li class="page-item">
-                <a class="page-link" href="@ViewBag.PaginatedBaseUrl=1" aria-label="Previous">
-                    <span aria-hidden="true">&laquo;</span>
-                </a>
-            </li>
-
-            @for (int i = 1; i <= ViewBag.lastPage; i++)
-            {
+@if (lastPage > 1)
+{
+    <div>
+        <nav aria-label="Paginare rețete">
+            <ul class="pagination">
                 <li class="page-item">
-                    <a class="page-link" href="@ViewBag.PaginatedBaseUrl=@i">@i</a>
+                    <a class="page-link" href="@PageUrl(1)" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
                 </li>
-            }
 
-            <li class="page-item">
-                <a class="page-link" href="@ViewBag.PaginatedBaseUrl=@(ViewBag.lastPage)" aria-label="Next">
-                    <span aria-hidden="true">&raquo;</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
-</div>
+                @for (int i = 1; i <= lastPage; i++)
+                {
+                    <li class="page-item">
+                        <a class="page-link" href="@PageUrl(i)">@i</a>
+                    </li>
+                }
+
+                <li class="page-item">
+                    <a class="page-link" href="@PageUrl(lastPage)" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}

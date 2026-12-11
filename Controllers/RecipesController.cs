@@ -45,7 +45,7 @@ public class RecipesController : Controller
         ViewBag.EsteAdmin = User.IsInRole("Admin");
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? searchString)
     {
         if (TempData.ContainsKey("message"))
         {
@@ -53,11 +53,22 @@ public class RecipesController : Controller
         }
 
         int _perPage = 3;
+        var term = searchString?.Trim();
 
         var recipes = db.Recipes
             .Include(r => r.Category)
             .Include(r => r.Votes)
-            .OrderByDescending(r => r.CreatedAt);
+            .AsQueryable();
+
+        if (!string.IsNullOrEmpty(term))
+        {
+            recipes = recipes.Where(r =>
+                r.Title.Contains(term) ||
+                (r.Ingredients != null && r.Ingredients.Contains(term)) ||
+                (r.Description != null && r.Description.Contains(term)));
+        }
+
+        recipes = recipes.OrderByDescending(r => r.CreatedAt);
 
         var totalItems = await recipes.CountAsync();
         var currentPage = Convert.ToInt32(HttpContext.Request.Query["page"]);
@@ -74,7 +85,9 @@ public class RecipesController : Controller
             .ToListAsync();
 
         ViewBag.lastPage = Math.Ceiling((float)totalItems / (float)_perPage);
-        ViewBag.PaginatedBaseUrl = "/Recipes/Index/?page";
+        ViewBag.SearchString = term;
+        SetAccessRights();
+
         return View(paginatedRecipes);
     }
 

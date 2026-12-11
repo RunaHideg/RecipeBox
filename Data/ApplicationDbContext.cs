@@ -14,6 +14,7 @@ namespace RecipeBox.Data
         public DbSet<Vote> Votes { get; set; }
         public DbSet<RecipeCollection> RecipeCollections { get; set; }
         public DbSet<RecipeTag> RecipeTags { get; set; }
+        public DbSet<Profile> Profiles { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

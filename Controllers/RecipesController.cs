@@ -27,18 +27,37 @@ public class RecipesController : Controller
         _roleManager = roleManager;
     }
 
+    private bool IsRecipeOwner(Recipe recipe)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        return !string.IsNullOrEmpty(currentUserId) && recipe.UserId == currentUserId;
+    }
+
+    private bool CanDeleteRecipe(Recipe recipe)
+    {
+        return IsRecipeOwner(recipe) || User.IsInRole("Admin");
+    }
+
+    [NonAction]
+    private void SetAccessRights()
+    {
+        ViewBag.UserCurent = _userManager.GetUserId(User);
+        ViewBag.EsteAdmin = User.IsInRole("Admin");
+    }
+
     public async Task<IActionResult> Index()
     {
         if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
         }
+
         int _perPage = 3;
 
         var recipes = db.Recipes
-                          .Include(r => r.Category)
-                          .Include(r => r.Votes)
-                          .OrderByDescending(r => r.CreatedAt);
+            .Include(r => r.Category)
+            .Include(r => r.Votes)
+            .OrderByDescending(r => r.CreatedAt);
 
         var totalItems = await recipes.CountAsync();
         var currentPage = Convert.ToInt32(HttpContext.Request.Query["page"]);
@@ -66,10 +85,12 @@ public class RecipesController : Controller
         var recipe = await db.Recipes
             .Include(r => r.Category)
             .Include(r => r.Votes)
+            .Include(r => r.User)
+                .ThenInclude(u => u!.Profile)
             .Include(r => r.Comments)
                 .ThenInclude(c => c.User)
+                    .ThenInclude(u => u!.Profile)
             .FirstOrDefaultAsync(r => r.Id == id);
-
         if (recipe == null)
         {
             return NotFound();
@@ -112,43 +133,38 @@ public class RecipesController : Controller
             await db.SaveChangesAsync();
             return Redirect("/Recipes/Show/" + comm.RecipeId);
         }
-        else
+
+        var recipe = await db.Recipes
+            .Include(r => r.Category)
+            .Include(r => r.User)
+                .ThenInclude(u => u!.Profile)
+            .Include(r => r.Votes)
+            .Include(r => r.Comments)
+                .ThenInclude(c => c.User)
+                    .ThenInclude(u => u!.Profile)
+            .FirstOrDefaultAsync(r => r.Id == comm.RecipeId);
+
+        if (recipe == null)
         {
-            var recipe = await db.Recipes
-                .Include(r => r.Category)
-                .Include(r => r.Votes)
-                .Include(r => r.Comments)
-                    .ThenInclude(c => c.User)
-                .FirstOrDefaultAsync(r => r.Id == comm.RecipeId);
-
-            if (recipe == null)
-            {
-                return NotFound();
-            }
-
-            SetAccessRights();
-
-            ViewBag.Collections = await db.Collections
-                .OrderBy(c => c.Name)
-                .Select(c => new SelectListItem
-                {
-                    Value = c.Id.ToString(),
-                    Text = c.Name,
-                })
-                .ToListAsync();
-
-            return View(recipe);
+            return NotFound();
         }
-    }
 
-    [NonAction]
-    private void SetAccessRights()
-    {
-        ViewBag.UserCurent = _userManager.GetUserId(User);
-        ViewBag.EsteAdmin = User.IsInRole("Admin");
+        SetAccessRights();
+
+        ViewBag.Collections = await db.Collections
+            .OrderBy(c => c.Name)
+            .Select(c => new SelectListItem
+            {
+                Value = c.Id.ToString(),
+                Text = c.Name,
+            })
+            .ToListAsync();
+
+        return View(recipe);
     }
 
     [HttpGet]
+    [Authorize]
     public async Task<IActionResult> New()
     {
         Recipe recipe = new Recipe();
@@ -157,36 +173,50 @@ public class RecipesController : Controller
     }
 
     [HttpPost]
+    [Authorize]
     public async Task<IActionResult> New(Recipe recipe, IFormFile? ImageFile)
     {
         var imagePath = await SaveImageAsync(ImageFile);
         if (ModelState.IsValid)
         {
             recipe.ImagePath = imagePath;
+            recipe.UserId = _userManager.GetUserId(User);
             db.Recipes.Add(recipe);
             await db.SaveChangesAsync();
             return RedirectToAction("Index");
         }
+
         recipe.Categ = await GetAllCategories();
         return View(recipe);
     }
 
     [HttpGet]
+    [Authorize]
     public async Task<IActionResult> Edit(int id)
     {
         var recipe = await db.Recipes.FindAsync(id);
         if (recipe == null)
             return NotFound();
+
+        if (!IsRecipeOwner(recipe))
+            return Forbid();
+
         recipe.Categ = await GetAllCategories();
         return View(recipe);
     }
 
     [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Recipe requestRecipe, IFormFile? ImageFile)
     {
         var recipe = await db.Recipes.FindAsync(id);
         if (recipe == null)
             return NotFound();
+
+        if (!IsRecipeOwner(recipe))
+            return Forbid();
+
         var newImagePath = await SaveImageAsync(ImageFile);
         if (ModelState.IsValid)
         {
@@ -197,10 +227,12 @@ public class RecipesController : Controller
             recipe.Servings = requestRecipe.Servings;
             recipe.CategoryId = requestRecipe.CategoryId;
             recipe.VideoUrl = requestRecipe.VideoUrl;
+
             if (newImagePath != null)
             {
                 recipe.ImagePath = newImagePath;
             }
+
             requestRecipe.ImagePath = recipe.ImagePath;
             await db.SaveChangesAsync();
             return RedirectToAction("Index");
@@ -260,6 +292,7 @@ public class RecipesController : Controller
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
@@ -273,6 +306,11 @@ public class RecipesController : Controller
         if (recipe is null)
         {
             return NotFound();
+        }
+
+        if (!CanDeleteRecipe(recipe))
+        {
+            return Forbid();
         }
 
         if (recipe.RecipeCollections.Any())

@@ -10,6 +10,10 @@ public static class SeedData
     {
         using var context = new ApplicationDbContext(
             serviceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>());
+
+        const string adminId = "8e445865-a24d-4543-a6c6-9443d048cdb0";
+        const string userId = "8e445865-a24d-4543-a6c6-9443d048cdb2";
+
         if (!context.Roles.Any())
         {
             context.Roles.AddRange(
@@ -17,13 +21,13 @@ public static class SeedData
                 {
                     Id = "2c5e174e-3b0e-446f-86af-483d56fd7210",
                     Name = "Admin",
-                    NormalizedName = "Admin".ToUpper()
+                    NormalizedName = "ADMIN"
                 },
                 new IdentityRole
                 {
                     Id = "2c5e174e-3b0e-446f-86af-483d56fd7212",
                     Name = "User",
-                    NormalizedName = "User".ToUpper()
+                    NormalizedName = "USER"
                 }
             );
 
@@ -32,7 +36,7 @@ public static class SeedData
             context.Users.AddRange(
                 new ApplicationUser
                 {
-                    Id = "8e445865-a24d-4543-a6c6-9443d048cdb0",
+                    Id = adminId,
                     UserName = "admin@test.com",
                     EmailConfirmed = true,
                     NormalizedEmail = "ADMIN@TEST.COM",
@@ -42,7 +46,7 @@ public static class SeedData
                 },
                 new ApplicationUser
                 {
-                    Id = "8e445865-a24d-4543-a6c6-9443d048cdb2",
+                    Id = userId,
                     UserName = "user@test.com",
                     EmailConfirmed = true,
                     NormalizedEmail = "USER@TEST.COM",
@@ -56,17 +60,38 @@ public static class SeedData
                 new IdentityUserRole<string>
                 {
                     RoleId = "2c5e174e-3b0e-446f-86af-483d56fd7210",
-                    UserId = "8e445865-a24d-4543-a6c6-9443d048cdb0"
+                    UserId = adminId
                 },
                 new IdentityUserRole<string>
                 {
                     RoleId = "2c5e174e-3b0e-446f-86af-483d56fd7212",
-                    UserId = "8e445865-a24d-4543-a6c6-9443d048cdb2"
+                    UserId = userId
                 }
             );
 
             context.SaveChanges();
         }
+
+        if (!context.Profiles.Any())
+        {
+            context.Profiles.AddRange(
+                new Profile
+                {
+                    UserId = adminId,
+                    DisplayName = "Admin",
+                    Bio = "Administratorul platformei RecipeBox."
+                },
+                new Profile
+                {
+                    UserId = userId,
+                    DisplayName = "User",
+                    Bio = "Pasional de rețete simple și gustoase."
+                }
+            );
+
+            context.SaveChanges();
+        }
+
         if (!context.Categories.Any())
         {
             var micDejun = new Category { CategoryName = "Mic dejun" };
@@ -87,7 +112,7 @@ public static class SeedData
                     PrepTimeMinutes = 10,
                     Servings = 1,
                     CategoryId = micDejun.Id,
-                    UserId = "8e445865-a24d-4543-a6c6-9443d048cdb2",
+                    UserId = userId,
                     CreatedAt = DateTime.Now.AddDays(-5),
                     ImagePath = "/images/terci.jpg"
                 },
@@ -99,7 +124,7 @@ public static class SeedData
                     PrepTimeMinutes = 60,
                     Servings = 6,
                     CategoryId = pranz.Id,
-                    UserId = "8e445865-a24d-4543-a6c6-9443d048cdb2",
+                    UserId = userId,
                     CreatedAt = DateTime.Now.AddDays(-4),
                     ImagePath = "/images/chickenSoup.jpg"
                 },
@@ -111,7 +136,7 @@ public static class SeedData
                     PrepTimeMinutes = 20,
                     Servings = 5,
                     CategoryId = gustare.Id,
-                    UserId = "8e445865-a24d-4543-a6c6-9443d048cdb0",
+                    UserId = adminId,
                     CreatedAt = DateTime.Now.AddDays(-3),
                     ImagePath = "/images/biscuiti.jpg"
                 },
@@ -123,7 +148,7 @@ public static class SeedData
                     PrepTimeMinutes = 25,
                     Servings = 4,
                     CategoryId = cina.Id,
-                    UserId = "8e445865-a24d-4543-a6c6-9443d048cdb0",
+                    UserId = adminId,
                     CreatedAt = DateTime.Now.AddDays(-3),
                     ImagePath = "/images/carbonara.jpg"
                 },
@@ -135,7 +160,7 @@ public static class SeedData
                     PrepTimeMinutes = 35,
                     Servings = 8,
                     CategoryId = desert.Id,
-                    UserId = "8e445865-a24d-4543-a6c6-9443d048cdb2",
+                    UserId = userId,
                     CreatedAt = DateTime.Now,
                     ImagePath = "/images/negresa.jpg"
                 }

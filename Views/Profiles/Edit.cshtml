@@ -1,0 +1,46 @@
+@model RecipeBox.Models.Profile
+
+@{
+    ViewData["Title"] = "Editează profilul";
+}
+
+<div class="container mt-4">
+    <h2>Editează profilul</h2>
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="DisplayName" class="form-label">Nume afișat</label>
+            <input asp-for="DisplayName" class="form-control" />
+            <span asp-validation-for="DisplayName" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Bio" class="form-label">Descriere (Bio)</label>
+            <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Bio" class="text-danger"></span>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.AvatarUrl))
+        {
+            <div class="mb-2">
+                <span class="d-block text-muted small">Poză actuală:</span>
+                <img src="@Model.AvatarUrl" alt="Avatar actual" class="rounded-circle" style="width: 72px; height: 72px; object-fit: cover;" />
+            </div>
+        }
+
+        <div class="mb-3">
+            <label asp-for="AvatarFile" class="form-label">Schimbă poza de profil</label>
+            <input asp-for="AvatarFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+            <span asp-validation-for="AvatarFile" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-success">Salvează modificările</button>
+        <a asp-action="Show" asp-route-id="@Model.Id" class="btn btn-secondary">Anulează</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

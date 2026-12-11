@@ -1,0 +1,38 @@
+@model RecipeBox.Models.Profile
+
+@{
+    ViewData["Title"] = "Creează profil";
+}
+
+<div class="container mt-4">
+    <h2>Creează profilul tău</h2>
+
+    <form asp-action="New" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="DisplayName" class="form-label">Nume afișat</label>
+            <input asp-for="DisplayName" class="form-control" />
+            <span asp-validation-for="DisplayName" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Bio" class="form-label">Descriere (Bio)</label>
+            <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Bio" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="AvatarFile" class="form-label">Poză de profil</label>
+            <input asp-for="AvatarFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+            <span asp-validation-for="AvatarFile" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Creează profil</button>
+        <a asp-controller="Recipes" asp-action="Index" class="btn btn-secondary">Înapoi</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

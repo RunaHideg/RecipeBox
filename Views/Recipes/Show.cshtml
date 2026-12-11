@@ -17,6 +17,39 @@
     <a asp-controller="Recipes" asp-action="Index" class="btn btn-outline-secondary btn-sm">← Înapoi la rețete</a>
 </div>
 
+@if (Model.User?.Profile != null)
+{
+    var authorName = !string.IsNullOrEmpty(Model.User.Profile.DisplayName)
+        ? Model.User.Profile.DisplayName
+        : (Model.User.Email?.Split('@')[0] ?? "Utilizator");
+    var authorAvatar = Model.User.Profile.AvatarUrl;
+
+    <a asp-controller="Profiles"
+       asp-action="Show"
+       asp-route-id="@Model.User.Profile.Id"
+       class="d-inline-flex align-items-center gap-3 p-2 pe-3 mb-3 border rounded text-decoration-none text-dark bg-light shadow-sm">
+        @if (!string.IsNullOrEmpty(authorAvatar))
+        {
+            <img src="@authorAvatar"
+                 alt="@authorName"
+                 class="rounded-circle border"
+                 style="width: 48px; height: 48px; object-fit: cover;" />
+        }
+        else
+        {
+            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fw-bold"
+                 style="width: 48px; height: 48px; font-size: 1.1rem;">
+                @authorName.Substring(0, 1).ToUpper()
+            </div>
+        }
+
+        <div>
+            <div class="fw-semibold">@authorName</div>
+            <small class="text-muted">Vezi profilul</small>
+        </div>
+    </a>
+}
+
 <div class="card shadow-sm p-4">
     <div class="d-flex justify-content-between align-items-start">
         <div>

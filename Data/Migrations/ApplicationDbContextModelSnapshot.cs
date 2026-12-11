@@ -296,6 +296,38 @@ namespace RecipeBox.Data.Migrations
                     b.ToTable("Comments");
                 });
 
+            modelBuilder.Entity("RecipeBox.Models.Profile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AvatarUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[UserId] IS NOT NULL");
+
+                    b.ToTable("Profiles");
+                });
+
             modelBuilder.Entity("RecipeBox.Models.Recipe", b =>
                 {
                     b.Property<int>("Id")
@@ -485,6 +517,15 @@ namespace RecipeBox.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("RecipeBox.Models.Profile", b =>
+                {
+                    b.HasOne("RecipeBox.Models.ApplicationUser", "User")
+                        .WithOne("Profile")
+                        .HasForeignKey("RecipeBox.Models.Profile", "UserId");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("RecipeBox.Models.Recipe", b =>
                 {
                     b.HasOne("RecipeBox.Models.Category", "Category")
@@ -556,6 +597,8 @@ namespace RecipeBox.Data.Migrations
                     b.Navigation("Collections");
 
                     b.Navigation("Comments");
+
+                    b.Navigation("Profile");
 
                     b.Navigation("Recipes");
                 });

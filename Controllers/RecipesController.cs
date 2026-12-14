@@ -51,12 +51,20 @@ public class RecipesController : Controller
     {
         ViewBag.Message = TempData["message"];
     }
+    public async Task<IActionResult> Index(string? searchString)
+    {
+        if (TempData.ContainsKey("message"))
+        {
+            ViewBag.Message = TempData["message"];
+        }
 
     const int pageSize = 3;
     if (page < 1)
     {
         page = 1;
     }
+        int _perPage = 3;
+        var term = searchString?.Trim();
 
     IQueryable<Recipe> recipes = db.Recipes
         .Include(r => r.Category)
@@ -73,6 +81,20 @@ public class RecipesController : Controller
             .OrderByDescending(r => r.CreatedAt)
             .ThenByDescending(r => r.Id)
     };
+        var recipes = db.Recipes
+            .Include(r => r.Category)
+            .Include(r => r.Votes)
+            .AsQueryable();
+
+        if (!string.IsNullOrEmpty(term))
+        {
+            recipes = recipes.Where(r =>
+                r.Title.Contains(term) ||
+                (r.Ingredients != null && r.Ingredients.Contains(term)) ||
+                (r.Description != null && r.Description.Contains(term)));
+        }
+
+        recipes = recipes.OrderByDescending(r => r.CreatedAt);
 
     var totalItems = await recipes.CountAsync();
     var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
@@ -90,6 +112,9 @@ public class RecipesController : Controller
     ViewBag.CurrentPage = page;
     ViewBag.TotalPages = totalPages;
     ViewBag.UserCurent = _userManager.GetUserId(User);
+        ViewBag.lastPage = Math.Ceiling((float)totalItems / (float)_perPage);
+        ViewBag.SearchString = term;
+        SetAccessRights();
 
     return View(paginatedRecipes);
 }

@@ -1,17 +1,34 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox.Data;
 using RecipeBox.Models;
 
-namespace RecipeBox.Controllers; 
+namespace RecipeBox.Controllers;
 
 public class CollectionsController : Controller
 {
-    private readonly ApplicationDbContext db; 
+    private readonly ApplicationDbContext db;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public CollectionsController(ApplicationDbContext context)
+    public CollectionsController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
     {
         db = context;
+        _userManager = userManager;
+    }
+
+    private void SetAccessRights()
+    {
+        ViewBag.UserCurent = _userManager.GetUserId(User);
+        ViewBag.EsteAdmin = User.IsInRole("Admin");
+    }
+
+    private bool CanModify(Collection collection)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        bool isOwner = !string.IsNullOrEmpty(currentUserId) && collection.UserId == currentUserId;
+        return isOwner || User.IsInRole("Admin");
     }
 
     public async Task<IActionResult> Index()
@@ -20,8 +37,29 @@ public class CollectionsController : Controller
         {
             ViewBag.Message = TempData["message"];
         }
-        var collections = await db.Collections
+
+        SetAccessRights();
+
+        var currentUserId = ViewBag.UserCurent as string;
+        bool isAdmin = ViewBag.EsteAdmin == true;
+
+        IQueryable<Collection> query = db.Collections
             .Include(c => c.GetRecipeCollections)
+            .Include(c => c.User);
+
+        if (!isAdmin)
+        {
+            if (!string.IsNullOrEmpty(currentUserId))
+            {
+                query = query.Where(c => c.IsPublic || c.UserId == currentUserId);
+            }
+            else
+            {
+                query = query.Where(c => c.IsPublic);
+            }
+        }
+
+        var collections = await query
             .OrderBy(c => c.Name)
             .ToListAsync();
 
@@ -36,6 +74,7 @@ public class CollectionsController : Controller
         }
 
         Collection? collection = await db.Collections
+            .Include(c => c.User)
             .Include(c => c.GetRecipeCollections)
                 .ThenInclude(rc => rc.Recipe)
                     .ThenInclude(r => r.Category)
@@ -45,42 +84,66 @@ public class CollectionsController : Controller
         {
             return NotFound();
         }
+
+        if (!collection.IsPublic && !CanModify(collection))
+        {
+            return Forbid();
+        }
+
+        SetAccessRights();
+        ViewBag.CanModify = CanModify(collection);
+
         return View(collection);
     }
 
+    [Authorize]
     public IActionResult New()
     {
-        return View();
+        SetAccessRights();
+        return View(new Collection { IsPublic = true });
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(Collection collection)
     {
+        collection.UserId = _userManager.GetUserId(User);
+
         if (ModelState.IsValid)
         {
             db.Collections.Add(collection);
             await db.SaveChangesAsync();
 
             TempData["message"] = "Colectia a fost creata";
-
             return RedirectToAction("Index");
         }
+
+        SetAccessRights();
         return View(collection);
     }
 
+    [Authorize]
     public async Task<IActionResult> Edit(int id)
     {
         Collection? collection = await db.Collections.FindAsync(id);
 
-        if(collection == null)
+        if (collection == null)
         {
             return NotFound();
         }
+
+        if (!CanModify(collection))
+        {
+            return Forbid();
+        }
+
+        SetAccessRights();
         return View(collection);
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Collection requestCollection)
     {
@@ -89,6 +152,12 @@ public class CollectionsController : Controller
         {
             return NotFound();
         }
+
+        if (!CanModify(collection))
+        {
+            return Forbid();
+        }
+
         if (ModelState.IsValid)
         {
             collection.Name = requestCollection.Name;
@@ -99,21 +168,28 @@ public class CollectionsController : Controller
             TempData["message"] = "Colectia a fost updatata <3";
             return RedirectToAction("Index");
         }
-        else
-        {
-            return View(requestCollection);
-        }
+
+        SetAccessRights();
+        return View(requestCollection);
     }
 
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
         Collection? collection = await db.Collections
             .Include(c => c.GetRecipeCollections)
             .FirstOrDefaultAsync(c => c.Id == id);
-        
-        if(collection == null)
+
+        if (collection == null)
         {
             return NotFound();
+        }
+
+        if (!CanModify(collection))
+        {
+            return Forbid();
         }
 
         db.RecipeCollections.RemoveRange(collection.GetRecipeCollections);
@@ -125,9 +201,21 @@ public class CollectionsController : Controller
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddRecipe(int recipeId, int collectionId)
     {
+        var collection = await db.Collections.FindAsync(collectionId);
+        if (collection == null)
+        {
+            return NotFound();
+        }
+
+        if (!collection.IsPublic && !CanModify(collection))
+        {
+            return Forbid();
+        }
+
         bool alreadyExists = await db.RecipeCollections
             .AnyAsync(rc => rc.RecipeId == recipeId && rc.CollectionId == collectionId);
 
@@ -151,9 +239,21 @@ public class CollectionsController : Controller
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveRecipe(int collectionId, int recipeId)
     {
+        var collection = await db.Collections.FindAsync(collectionId);
+        if (collection == null)
+        {
+            return NotFound();
+        }
+
+        if (!CanModify(collection))
+        {
+            return Forbid();
+        }
+
         var link = await db.RecipeCollections
             .FirstOrDefaultAsync(rc => rc.CollectionId == collectionId && rc.RecipeId == recipeId);
 
@@ -163,7 +263,7 @@ public class CollectionsController : Controller
             await db.SaveChangesAsync();
             TempData["message"] = "Reteta a fost eliminata din colectie.";
         }
+
         return Redirect("/Collections/Show/" + collectionId);
     }
 }
-

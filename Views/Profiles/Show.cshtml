@@ -1,10 +1,12 @@
 @model RecipeBox.Models.Profile
 @using Microsoft.AspNetCore.Identity
-@inject UserManager<RecipeBox.Models.ApplicationUser> UserManager
+@using RecipeBox.Models
+@inject UserManager<ApplicationUser> UserManager
 
 @{
     ViewData["Title"] = Model.DisplayName;
     var currentUserId = UserManager.GetUserId(User);
+    var visibleCollections = ViewBag.VisibleCollections as List<Collection> ?? new List<Collection>();
 }
 
 <div class="container mt-4">
@@ -49,7 +51,7 @@
     <h4>Rețete publicate (@(Model.User?.Recipes?.Count ?? 0))</h4>
     @if (Model.User?.Recipes != null && Model.User.Recipes.Any())
     {
-        <ul class="list-group">
+        <ul class="list-group mb-4">
             @foreach (var recipe in Model.User.Recipes)
             {
                 <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -60,6 +62,46 @@
     }
     else
     {
-        <p class="text-muted">Acest utilizator nu a adăugat încă rețete.</p>
+        <p class="text-muted mb-4">Acest utilizator nu a adăugat încă rețete.</p>
+    }
+
+    <h4>Colecții (@visibleCollections.Count)</h4>
+    @if (visibleCollections.Any())
+    {
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            @foreach (var col in visibleCollections)
+            {
+                var count = col.GetRecipeCollections?.Count ?? 0;
+                <div class="col">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title mb-0">@col.Name</h5>
+                                @if (col.IsPublic)
+                                {
+                                    <span class="badge bg-success">Publică</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Privată</span>
+                                }
+                            </div>
+                            <p class="text-muted mb-0">
+                                @count @(count == 1 ? "rețetă" : "rețete")
+                            </p>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a asp-controller="Collections" asp-action="Show" asp-route-id="@col.Id" class="btn btn-sm btn-outline-primary">
+                                Deschide colecția
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">Nu există colecții de afișat.</p>
     }
 </div>

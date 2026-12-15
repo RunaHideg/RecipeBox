@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
-namespace RecipeBox.Models; 
+namespace RecipeBox.Models;
 
 public class Collection
 {
@@ -10,10 +11,12 @@ public class Collection
     [Required(ErrorMessage = "Numele colectiei este obligatoriu")]
     public string Name { get; set; } = string.Empty;
 
-    public bool IsPublic { get; set; } = true; 
+    public bool IsPublic { get; set; } = true;
 
-    public string? UsedId { get; set; }
-    public virtual ApplicationUser? User{ get; set; }
+    public string? UserId { get; set; }
+
+    [ForeignKey(nameof(UserId))]
+    public virtual ApplicationUser? User { get; set; }
 
     public virtual ICollection<RecipeCollection> GetRecipeCollections { get; set; } = new List<RecipeCollection>();
 }

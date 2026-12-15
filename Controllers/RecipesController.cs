@@ -45,46 +45,24 @@ public class RecipesController : Controller
         ViewBag.EsteAdmin = User.IsInRole("Admin");
     }
 
-    public async Task<IActionResult> Index(string? sortOrder = "recent", int page = 1)
-{
-    if (TempData.ContainsKey("message"))
-    {
-        ViewBag.Message = TempData["message"];
-    }
-    public async Task<IActionResult> Index(string? searchString)
+    public async Task<IActionResult> Index(string? sortOrder = "recent", string? searchString = null, int page = 1)
     {
         if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
         }
 
-    const int pageSize = 3;
-    if (page < 1)
-    {
-        page = 1;
-    }
-        int _perPage = 3;
+        const int pageSize = 3;
+        if (page < 1)
+        {
+            page = 1;
+        }
+
         var term = searchString?.Trim();
 
-    IQueryable<Recipe> recipes = db.Recipes
-        .Include(r => r.Category)
-        .Include(r => r.Votes);
-
-    sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "recent" : sortOrder.ToLower();
-
-    recipes = sortOrder switch
-    {
-        "popular" => recipes
-            .OrderByDescending(r => r.Votes.Count)
-            .ThenByDescending(r => r.Id),
-        _ => recipes
-            .OrderByDescending(r => r.CreatedAt)
-            .ThenByDescending(r => r.Id)
-    };
-        var recipes = db.Recipes
+        IQueryable<Recipe> recipes = db.Recipes
             .Include(r => r.Category)
-            .Include(r => r.Votes)
-            .AsQueryable();
+            .Include(r => r.Votes);
 
         if (!string.IsNullOrEmpty(term))
         {
@@ -94,30 +72,39 @@ public class RecipesController : Controller
                 (r.Description != null && r.Description.Contains(term)));
         }
 
-        recipes = recipes.OrderByDescending(r => r.CreatedAt);
+        sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "recent" : sortOrder.ToLower();
 
-    var totalItems = await recipes.CountAsync();
-    var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
-    if (page > totalPages)
-    {
-        page = totalPages;
-    }
+        recipes = sortOrder switch
+        {
+            "popular" => recipes
+                .OrderByDescending(r => r.Votes.Count)
+                .ThenByDescending(r => r.Id),
+            _ => recipes
+                .OrderByDescending(r => r.CreatedAt)
+                .ThenByDescending(r => r.Id)
+        };
 
-    var paginatedRecipes = await recipes
-        .Skip((page - 1) * pageSize)
-        .Take(pageSize)
-        .ToListAsync();
+        var totalItems = await recipes.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+        if (page > totalPages)
+        {
+            page = totalPages;
+        }
 
-    ViewBag.SortOrder = sortOrder;
-    ViewBag.CurrentPage = page;
-    ViewBag.TotalPages = totalPages;
-    ViewBag.UserCurent = _userManager.GetUserId(User);
-        ViewBag.lastPage = Math.Ceiling((float)totalItems / (float)_perPage);
+        var paginatedRecipes = await recipes
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        ViewBag.SortOrder = sortOrder;
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.lastPage = totalPages;
         ViewBag.SearchString = term;
         SetAccessRights();
 
-    return View(paginatedRecipes);
-}
+        return View(paginatedRecipes);
+    }
 
     [HttpGet]
     public async Task<IActionResult> Show(int id)
@@ -148,7 +135,10 @@ public class RecipesController : Controller
             ViewBag.Error = TempData["error"];
         }
 
+        var currentUserId = _userManager.GetUserId(User);
+
         ViewBag.Collections = await db.Collections
+            .Where(c => c.UserId == currentUserId)
             .OrderBy(c => c.Name)
             .Select(c => new SelectListItem
             {
@@ -191,7 +181,10 @@ public class RecipesController : Controller
 
         SetAccessRights();
 
+        var currentUserId = _userManager.GetUserId(User);
+
         ViewBag.Collections = await db.Collections
+            .Where(c => c.UserId == currentUserId)
             .OrderBy(c => c.Name)
             .Select(c => new SelectListItem
             {
@@ -199,7 +192,6 @@ public class RecipesController : Controller
                 Text = c.Name,
             })
             .ToListAsync();
-
 
         return View(recipe);
     }

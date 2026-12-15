@@ -1,11 +1,20 @@
 ﻿@model IEnumerable<RecipeBox.Models.Recipe>
 @{
     ViewData["Title"] = "Toate rețetele";
-    var encodedSearch = Uri.EscapeDataString((ViewBag.SearchString as string) ?? "");
-    string PageUrl(int page) => string.IsNullOrEmpty(encodedSearch)
-        ? $"/Recipes/Index?page={page}"
-        : $"/Recipes/Index?searchString={encodedSearch}&page={page}";
+    var currentSort = ((ViewBag.SortOrder as string) ?? "recent").ToLower();
+    var currentSearch = (ViewBag.SearchString as string) ?? "";
+    var encodedSearch = Uri.EscapeDataString(currentSearch);
     int lastPage = Convert.ToInt32(ViewBag.lastPage ?? 1);
+
+    string PageUrl(int page)
+    {
+        var query = $"sortOrder={Uri.EscapeDataString(currentSort)}&page={page}";
+        if (!string.IsNullOrEmpty(encodedSearch))
+        {
+            query = $"searchString={encodedSearch}&{query}";
+        }
+        return $"/Recipes/Index?{query}";
+    }
 }
 
 <h1 class="mb-4">Rețete RecipeBox</h1>
@@ -15,57 +24,37 @@
     <div class="alert alert-success">@ViewBag.Message</div>
 }
 
-<div class="row">
-    <a asp-controller="Recipes" asp-action="New" class="btn btn-success">Adaugă rețetă</a>
-    <form method="get" asp-action="Index" class="d-flex align-items-center gap-2 mb-3">
-        <select name="sortOrder" class="form-select w-auto">
-            <option value="recent" selected="@((ViewBag.SortOrder as string) != "popular")">Recente</option>
-            <option value="popular" selected="@((ViewBag.SortOrder as string) == "popular")">Populare</option>
-        </select>
-        <button type="submit" class="btn btn-primary">Filtrează</button>
-    </form>
-    @foreach (var recipe in Model)
-    {
-        <div class="col-md-4 mb-4">
-            <div class="card h-100 shadow-sm">
-                @if (!string.IsNullOrEmpty(recipe.ImagePath))
-                {
-                    <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;"/>
-                }
-                <div class="card-body">
-                    <span class="badge bg-secondary mb-2">@recipe.Category?.CategoryName</span>
-                    <h5 class="card-title">@recipe.Title</h5>
-                    <p class="card-text">@recipe.Description</p>
-                </div>
-                <div class="card-footer d-flex justify-content-between align-items-center">
-                    <small class="text-muted">⏱ @recipe.PrepTimeMinutes min • 👍 @(recipe.Votes?.Count ?? 0)</small>
-                    <a asp-controller="Recipes" asp-action="Show" asp-route-id="@recipe.Id" class="btn btn-sm btn-primary">
-                        Vezi rețeta
-                    </a>
-                    <a asp-controller="Recipes" asp-action="Edit" asp-route-id="@recipe.Id" class="btn btn-warning btn-sm">Editează</a>
-                </div>
-            </div>
-        </div>
-    }
-</div>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
         @if (User.Identity != null && User.Identity.IsAuthenticated)
         {
             <a asp-controller="Recipes" asp-action="New" class="btn btn-success">Adaugă rețetă</a>
         }
+
+        <form method="get" asp-controller="Recipes" asp-action="Index" class="d-flex align-items-center gap-2 mb-0">
+            @if (!string.IsNullOrEmpty(currentSearch))
+            {
+                <input type="hidden" name="searchString" value="@currentSearch" />
+            }
+            <select name="sortOrder" class="form-select w-auto">
+                <option value="recent" selected="@(currentSort != "popular")">Recente</option>
+                <option value="popular" selected="@(currentSort == "popular")">Populare</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Filtrează</button>
+        </form>
     </div>
 
     <form asp-controller="Recipes" asp-action="Index" method="get" class="d-flex gap-2" style="min-width: 280px; max-width: 480px; flex: 1;">
+        <input type="hidden" name="sortOrder" value="@currentSort" />
         <input type="text"
                name="searchString"
-               value="@ViewBag.SearchString"
+               value="@currentSearch"
                class="form-control"
                placeholder="Caută după titlu, ingredient sau descriere..." />
         <button type="submit" class="btn btn-primary">Caută</button>
-        @if (!string.IsNullOrEmpty(ViewBag.SearchString as string))
+        @if (!string.IsNullOrEmpty(currentSearch))
         {
-            <a asp-controller="Recipes" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            <a asp-controller="Recipes" asp-action="Index" asp-route-sortOrder="@currentSort" class="btn btn-outline-secondary">Reset</a>
         }
     </form>
 </div>

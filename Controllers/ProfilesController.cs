@@ -13,12 +13,16 @@ namespace RecipeBox.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IWebHostEnvironment _env;
 
-        public ProfilesController(ApplicationDbContext context, UserManager<ApplicationUser> userManager, IWebHostEnvironment env)
+        public ProfilesController(
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IWebHostEnvironment env)
         {
             _context = context;
             _userManager = userManager;
             _env = env;
         }
+
         private async Task<string?> SaveAvatarAsync(IFormFile? file)
         {
             if (file == null || file.Length == 0)
@@ -40,7 +44,23 @@ namespace RecipeBox.Controllers
 
             return $"/images/avatars/{fileName}";
         }
-        [Authorize(Roles="User,Admin")]
+
+        private void PopulateProfileCollectionsViewBag(Profile profile)
+        {
+            var currentUserId = _userManager.GetUserId(User);
+            var isOwnerOrAdmin = (!string.IsNullOrEmpty(currentUserId) && profile.UserId == currentUserId)
+                                 || User.IsInRole("Admin");
+
+            var allCollections = profile.User?.Collections ?? Enumerable.Empty<Collection>();
+
+            ViewBag.VisibleCollections = (isOwnerOrAdmin
+                    ? allCollections
+                    : allCollections.Where(c => c.IsPublic))
+                .OrderBy(c => c.Name)
+                .ToList();
+        }
+
+        [Authorize(Roles = "User,Admin")]
         [HttpGet]
         public async Task<IActionResult> MyProfile()
         {
@@ -48,6 +68,9 @@ namespace RecipeBox.Controllers
             var profile = await _context.Profiles
                 .Include(p => p.User)
                     .ThenInclude(u => u!.Recipes)
+                .Include(p => p.User)
+                    .ThenInclude(u => u!.Collections)
+                        .ThenInclude(c => c.GetRecipeCollections)
                 .FirstOrDefaultAsync(p => p.UserId == userId);
 
             if (profile == null)
@@ -55,22 +78,28 @@ namespace RecipeBox.Controllers
                 return RedirectToAction("New");
             }
 
+            PopulateProfileCollectionsViewBag(profile);
             return View("Show", profile);
         }
+
         [HttpGet]
         public async Task<IActionResult> Show(int id)
         {
             var profile = await _context.Profiles
                 .Include(p => p.User)
                     .ThenInclude(u => u!.Recipes)
+                .Include(p => p.User)
+                    .ThenInclude(u => u!.Collections)
+                        .ThenInclude(c => c.GetRecipeCollections)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
             if (profile == null) return NotFound();
 
+            PopulateProfileCollectionsViewBag(profile);
             return View(profile);
         }
-        
-        [Authorize(Roles="User,Admin")]
+
+        [Authorize(Roles = "User,Admin")]
         [HttpGet]
         public IActionResult New()
         {
@@ -100,7 +129,7 @@ namespace RecipeBox.Controllers
 
             return View(profile);
         }
-        
+
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> Edit(int id)

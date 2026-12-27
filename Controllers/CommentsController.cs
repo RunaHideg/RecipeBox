@@ -37,6 +37,8 @@ public class CommentsController : Controller
         {
             db.Comments.Remove(comm);
             await db.SaveChangesAsync();
+            TempData["message"] = "Comentariul a fost șters.";
+            TempData["messageType"] = "alert-success";
             return Redirect("/Recipes/Show/" + comm.RecipeId);
         }
         else
@@ -92,6 +94,8 @@ public class CommentsController : Controller
         {
             comm.Content = requestComment.Content;
             await db.SaveChangesAsync();
+            TempData["message"] = "Comentariul a fost actualizat.";
+            TempData["messageType"] = "alert-success";
             return Redirect("/Recipes/Show/" + comm.RecipeId);
         }
         else

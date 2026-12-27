@@ -161,6 +161,8 @@ public class RecipesController : Controller
         {
             db.Comments.Add(comm);
             await db.SaveChangesAsync();
+            TempData["message"] = "Comentariul a fost adăugat.";
+            TempData["messageType"] = "alert-success";
             return Redirect("/Recipes/Show/" + comm.RecipeId);
         }
 

@@ -1,8 +1,92 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Acasă";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="rb-hero mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="rb-eyebrow">Colecția ta de rețete</span>
+            <h1 class="rb-hero-title">
+                Don't worry.<br /> <span>Știm noi</span> ce gătești diseară.
+            </h1>
+            <p class="rb-hero-text">
+                Descoperă rețete testate de comunitate, salvează favoritele în colecții personale
+                și revino la ele ori de câte ori deschizi frigiderul fără idei.
+            </p>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a asp-controller="Recipes" asp-action="Index" class="btn btn-success btn-lg">
+                    Explorează rețetele
+                </a>
+                <a asp-controller="Collections" asp-action="Index" class="btn btn-outline-primary btn-lg">
+                    Vezi colecțiile
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="rb-hero-panel">
+                <div class="rb-hero-panel-badge">Caută rapid o idee</div>
+                <h2 class="rb-hero-panel-title">Ce ai poftă să gătești?</h2>
+                <p class="rb-hero-panel-text">
+                    Scrie un ingredient, un titlu sau un tip de mâncare.
+                </p>
+                <form asp-controller="Recipes" asp-action="Index" method="get" class="d-flex flex-column gap-2">
+                    <input type="text"
+                           name="searchString"
+                           class="form-control form-control-lg"
+                           placeholder="Ex: paste, supă, ciocolată..." />
+                    <button type="submit" class="btn btn-warning">
+                        Caută în rețete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+        <div>
+            <span class="rb-section-kicker">Cum funcționează</span>
+            <h2 class="mb-0">Totul la un loc, fără haos</h2>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 p-4 rb-feature-card">
+                <div class="rb-feature-num">01</div>
+                <h3 class="h4">Descoperi &amp; cauți</h3>
+                <p class="text-muted mb-0">
+                    Răsfoiește rețete și găsește rapid ceva pe gustul tău. Închide instagramul, ai prea multe rețete salvate acolo.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 p-4 rb-feature-card">
+                <div class="rb-feature-num">02</div>
+                <h3 class="h4">Salvezi în colecții</h3>
+                <p class="text-muted mb-0">
+                    Organizează-ți rețetele în colecții publice sau private — de la „Cine rapide” până la „Deserturi de weekend”.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 p-4 rb-feature-card">
+                <div class="rb-feature-num">03</div>
+                <h3 class="h4">Votezi &amp; comentezi</h3>
+                <p class="text-muted mb-0">
+                    Lasă un vot rețetelor care ți-au ieșit bine și împărtășește trucuri sau adaptări direct în comentarii.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="rb-cta-banner p-4 p-md-5 text-center">
+    <h2 class="mb-2">Ai o rețetă care îți iese mereu?</h2>
+    <p class="mb-4">Încarc-o în RecipeBox ca să o ai mereu la îndemână și să o împărtășești cu ceilalți.</p>
+    <a asp-controller="Recipes" asp-action="New" class="btn btn-warning btn-lg">
+        + Adaugă o rețetă
+    </a>
+</section>

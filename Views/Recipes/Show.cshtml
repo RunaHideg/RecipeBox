@@ -4,11 +4,11 @@
 
 @if (ViewBag.Message != null)
 {
-    <div class="alert @(ViewBag.Alert ?? "alert-success")">@ViewBag.Message</div>
+    <div class="alert @(ViewBag.Alert ?? "alert-success") rb-alert mb-3">@ViewBag.Message</div>
 }
 @if (ViewBag.Error != null)
 {
-    <div class="alert alert-warning">@ViewBag.Error</div>
+    <div class="alert alert-warning rb-alert mb-3">@ViewBag.Error</div>
 }
 
 @{
@@ -29,167 +29,178 @@
     var authorAvatar = Model.User?.Profile?.AvatarUrl;
 }
 
-<div class="mb-3">
-    <a asp-controller="Recipes" asp-action="Index" class="btn btn-outline-secondary btn-sm">← Înapoi la rețete</a>
-</div>
+<div class="rb-show-shell">
+    <div class="rb-show-topbar mb-4">
+        <a asp-controller="Recipes" asp-action="Index" class="rb-back-link">← Înapoi la rețete</a>
 
-@if (Model.User != null)
-{
-    @if (Model.User.Profile != null)
-    {
-        <a asp-controller="Profiles"
-           asp-action="Show"
-           asp-route-id="@Model.User.Profile.Id"
-           class="d-inline-flex align-items-center gap-3 p-2 pe-3 mb-3 border rounded text-decoration-none text-dark bg-light shadow-sm">
-            @if (!string.IsNullOrEmpty(authorAvatar))
+        @if (Model.User != null)
+        {
+            if (Model.User.Profile != null)
             {
-                <img src="@authorAvatar"
-                     alt="@authorName"
-                     class="rounded-circle border"
-                     style="width: 48px; height: 48px; object-fit: cover;" />
+                <a asp-controller="Profiles"
+                   asp-action="Show"
+                   asp-route-id="@Model.User.Profile.Id"
+                   class="rb-author-chip">
+                    @if (!string.IsNullOrEmpty(authorAvatar))
+                    {
+                        <img src="@authorAvatar" alt="@authorName" class="rb-author-avatar" />
+                    }
+                    else
+                    {
+                        <div class="rb-author-avatar rb-author-fallback">
+                            @authorName.Substring(0, 1).ToUpper()
+                        </div>
+                    }
+                    <div>
+                        <div class="rb-author-name">@authorName</div>
+                        <small class="rb-author-sub">Vezi profilul</small>
+                    </div>
+                </a>
             }
             else
             {
-                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fw-bold"
-                     style="width: 48px; height: 48px; font-size: 1.1rem;">
-                    @authorName.Substring(0, 1).ToUpper()
+                <div class="rb-author-chip">
+                    <div class="rb-author-avatar rb-author-fallback">
+                        @authorName.Substring(0, 1).ToUpper()
+                    </div>
+                    <div>
+                        <small class="rb-author-sub d-block">Postat de</small>
+                        <span class="rb-author-name">@authorName</span>
+                    </div>
                 </div>
             }
+        }
+    </div>
 
+    <article class="rb-show-card mb-4">
+        <div class="rb-show-header">
             <div>
-                <div class="fw-semibold">@authorName</div>
-                <small class="text-muted">Vezi profilul</small>
-            </div>
-        </a>
-    }
-    else
-    {
-        <div class="d-inline-flex align-items-center gap-2 p-2 pe-3 mb-3 border rounded bg-light shadow-sm">
-            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fw-bold"
-                 style="width: 38px; height: 38px; font-size: 1rem;">
-                @authorName.Substring(0, 1).ToUpper()
-            </div>
-            <div>
-                <small class="text-muted d-block" style="line-height: 1;">Postat de</small>
-                <span class="fw-semibold">@authorName</span>
-            </div>
-        </div>
-    }
-}
-
-<div class="card shadow-sm p-4">
-    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-        <div>
-            <span class="badge bg-secondary mb-2">@Model.Category?.CategoryName</span>
-            <h1>@Model.Title</h1>
-            <p class="text-muted mb-0">
-                ⏱ @Model.PrepTimeMinutes minute
-                @if (Model.User != null)
+                @if (!string.IsNullOrWhiteSpace(Model.Category?.CategoryName))
                 {
-                    <span> • de <strong>@authorName</strong></span>
+                    <span class="rb-recipe-badge mb-2 d-inline-block">@Model.Category!.CategoryName</span>
                 }
-                • Postat pe @Model.CreatedAt.ToString("dd MMM yyyy") • 👍 @(Model.Votes?.Count ?? 0) voturi
-            </p>
-        </div>
 
-        <form asp-controller="Recipes" asp-action="ToggleVote" asp-route-id="@Model.Id" method="post" class="d-inline">
-            <button type="submit" class="btn btn-sm @(hasVoted ? "btn-primary" : "btn-outline-primary")">
-                👍 @(hasVoted ? "Votat" : "Votează") (@(Model.Votes?.Count ?? 0))
-            </button>
-        </form>
-    </div>
+                <h1 class="rb-show-title mb-2">@Model.Title</h1>
 
-    @if (!string.IsNullOrEmpty(Model.ImagePath))
-    {
-        <img src="@Model.ImagePath" class="img-fluid rounded mt-3 mb-3" alt="@Model.Title" style="max-height: 400px; object-fit: cover;" />
-    }
+                <div class="rb-show-meta">
+                    <span>⏱ @Model.PrepTimeMinutes minute</span>
+                    @if (Model.User != null)
+                    {
+                        <span>•</span>
+                        <span>de <strong>@authorName</strong></span>
+                    }
+                    <span>•</span>
+                    <span>Postat pe @Model.CreatedAt.ToString("dd MMM yyyy")</span>
+                    <span>•</span>
+                    <span>👍 @(Model.Votes?.Count ?? 0) voturi</span>
+                </div>
+            </div>
 
-    <hr />
-
-    <div class="card shadow-sm p-3 mt-3 mb-4">
-        <h5 class="mb-3">Salvează rețeta într-o colecție</h5>
-
-        @{
-            var collectionsList = ViewBag.Collections as IEnumerable<SelectListItem>;
-        }
-
-        @if (collectionsList != null && collectionsList.Any())
-        {
-            <form asp-controller="Collections" asp-action="AddRecipe" method="post" class="d-flex gap-2">
-                <input type="hidden" name="recipeId" value="@Model.Id" />
-
-                <select name="collectionId" asp-items="collectionsList" class="form-select" required>
-                    <option value="" disabled selected>-- Alege o colecție --</option>
-                </select>
-
-                <button type="submit" class="btn btn-primary text-nowrap">Adaugă în colecție</button>
-            </form>
-        }
-        else
-        {
-            <p class="text-muted mb-0">
-                Nu ai nicio colecție creată încă.
-                <a asp-controller="Collections" asp-action="New">Creează prima ta colecție</a> pentru a salva această rețetă.
-            </p>
-        }
-    </div>
-
-    <h4>Ingrediente</h4>
-    <p style="white-space: pre-line;">@Model.Ingredients</p>
-
-    <h4 class="mt-4">Mod de preparare</h4>
-    <p style="white-space: pre-line;">@Model.Description</p>
-
-    @if (isOwner || isAdmin)
-    {
-        <div class="d-flex justify-content-end gap-2 mt-4">
-            @if (isOwner)
-            {
-                <a asp-controller="Recipes"
-                   asp-action="Edit"
-                   asp-route-id="@Model.Id"
-                   class="btn btn-outline-primary btn-sm">
-                    Editează rețeta
-                </a>
-            }
-
-            <form asp-controller="Recipes"
-                  asp-action="Delete"
-                  asp-route-id="@Model.Id"
-                  method="post"
-                  onsubmit="return confirm('Sigur vrei să ștergi această rețetă?');">
-                <button type="submit" class="btn btn-outline-danger btn-sm">
-                    Șterge rețeta
+            <form asp-controller="Recipes" asp-action="ToggleVote" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="rb-vote-btn @(hasVoted ? "is-voted" : "")">
+                    👍 @(hasVoted ? "Votat" : "Votează") (@(Model.Votes?.Count ?? 0))
                 </button>
             </form>
         </div>
-    }
 
-    <hr />
-
-    <h4 class="mb-3">Comentarii (@(Model.Comments?.Count ?? 0))</h4>
-
-    @if (Model.Comments != null && Model.Comments.Any())
-    {
-        @foreach (var comment in Model.Comments.OrderByDescending(c => c.Date))
+        @if (!string.IsNullOrEmpty(Model.ImagePath))
         {
-            var isCommentAuthor = !string.IsNullOrEmpty(currentUserId) && comment.UserId == currentUserId;
+            <div class="rb-show-media-wrap">
+                <div class="rb-show-media">
+                    <img src="@Model.ImagePath" alt="@Model.Title" />
+                </div>
+            </div>
+        }
 
-            <div class="card mb-3">
-                <div class="card-body">
+        <div class="rb-show-body">
+            <div class="rb-collection-bar mb-4">
+                <h2 class="rb-collection-title mb-2">Salvează rețeta într-o colecție</h2>
+
+                @{
+                    var collectionsList = ViewBag.Collections as IEnumerable<SelectListItem>;
+                }
+
+                @if (collectionsList != null && collectionsList.Any())
+                {
+                    <form asp-controller="Collections" asp-action="AddRecipe" method="post" class="d-flex flex-wrap gap-2">
+                        <input type="hidden" name="recipeId" value="@Model.Id" />
+
+                        <select name="collectionId" asp-items="collectionsList" class="form-select rb-select flex-grow-1" required>
+                            <option value="" disabled selected>-- Alege o colecție --</option>
+                        </select>
+
+                        <button type="submit" class="rb-btn-primary text-nowrap">Adaugă în colecție</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">
+                        Nu ai nicio colecție creată încă.
+                        <a asp-controller="Collections" asp-action="New">Creează prima ta colecție</a> pentru a salva această rețetă.
+                    </p>
+                }
+            </div>
+
+            <section class="rb-recipe-section mb-4">
+                <h2 class="rb-section-heading">Ingrediente</h2>
+                <div class="rb-prose">@Model.Ingredients</div>
+            </section>
+
+            <section class="rb-recipe-section">
+                <h2 class="rb-section-heading">Mod de preparare</h2>
+                <div class="rb-prose">@Model.Description</div>
+            </section>
+
+            @if (isOwner || isAdmin)
+            {
+                <div class="rb-owner-actions mt-4 pt-3">
+                    @if (isOwner)
+                    {
+                        <a asp-controller="Recipes"
+                           asp-action="Edit"
+                           asp-route-id="@Model.Id"
+                           class="rb-btn-reset">
+                            Editează rețeta
+                        </a>
+                    }
+
+                    <form asp-controller="Recipes"
+                          asp-action="Delete"
+                          asp-route-id="@Model.Id"
+                          method="post"
+                          onsubmit="return confirm('Sigur vrei să ștergi această rețetă?');">
+                        <button type="submit" class="btn btn-outline-danger rounded-pill px-3">
+                            Șterge rețeta
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+    </article>
+
+    <section class="rb-comments-card">
+        <h2 class="rb-section-heading mb-3">Comentarii (@(Model.Comments?.Count ?? 0))</h2>
+
+        @if (Model.Comments != null && Model.Comments.Any())
+        {
+            @foreach (var comment in Model.Comments.OrderByDescending(c => c.Date))
+            {
+                var isCommentAuthor = !string.IsNullOrEmpty(currentUserId) && comment.UserId == currentUserId;
+
+                <div class="rb-comment-item mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <strong>@(comment.User?.UserName ?? "Utilizator")</strong>
                         <small class="text-muted">@comment.Date.ToString("dd MMM yyyy HH:mm")</small>
                     </div>
 
-                    <p class="mb-2" style="white-space: pre-line;">@comment.Content</p>
+                    <p class="rb-prose mb-2">@comment.Content</p>
 
                     @if (isCommentAuthor || isAdmin)
                     {
                         <div class="d-flex gap-2">
                             @if (isCommentAuthor)
                             {
-                                <a class="btn btn-sm btn-outline-primary"
+                                <a class="btn btn-sm btn-outline-secondary rounded-pill px-3"
                                    asp-controller="Comments"
                                    asp-action="Edit"
                                    asp-route-id="@comment.Id">
@@ -201,37 +212,35 @@
                                   asp-controller="Comments"
                                   asp-action="Delete"
                                   asp-route-id="@comment.Id">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
                                     Șterge
                                 </button>
                             </form>
                         </div>
                     }
                 </div>
-            </div>
+            }
         }
-    }
-    else
-    {
-        <p class="text-muted">Nu există comentarii încă.</p>
-    }
+        else
+        {
+            <p class="text-muted mb-4">Nu există comentarii încă.</p>
+        }
 
-    <div class="card mt-4">
-        <div class="card-body">
-            <h5 class="card-title mb-3">Adaugă un comentariu</h5>
+        <div class="rb-comment-form-box mt-4">
+            <h3 class="rb-collection-title mb-3">Adaugă un comentariu</h3>
 
             <form method="post" asp-controller="Recipes" asp-action="Show">
                 <input type="hidden" name="RecipeId" value="@Model.Id" />
 
                 <div class="mb-3">
                     <label for="Content" class="form-label">Comentariul tău</label>
-                    <textarea id="Content" name="Content" rows="3" class="form-control"
+                    <textarea id="Content" name="Content" rows="3" class="form-control rb-search-input"
                               placeholder="Scrie părerea ta despre această rețetă..."></textarea>
                     @Html.ValidationMessage("Content", "", new { @class = "text-danger" })
                 </div>
 
-                <button type="submit" class="btn btn-success">Adaugă comentariu</button>
+                <button type="submit" class="rb-btn-primary">Adaugă comentariu</button>
             </form>
         </div>
-    </div>
+    </section>
 </div>

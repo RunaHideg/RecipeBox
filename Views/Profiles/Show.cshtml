@@ -51,14 +51,17 @@
     <h4>Rețete publicate (@(Model.User?.Recipes?.Count ?? 0))</h4>
     @if (Model.User?.Recipes != null && Model.User.Recipes.Any())
     {
-        <ul class="list-group mb-4">
+        <div class="rb-profile-recipes mb-4">
             @foreach (var recipe in Model.User.Recipes)
             {
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <a asp-controller="Recipes" asp-action="Show" asp-route-id="@recipe.Id">@recipe.Title</a>
-                </li>
+                <a asp-controller="Recipes"
+                   asp-action="Show"
+                   asp-route-id="@recipe.Id"
+                   class="rb-profile-recipe-link">
+                    <span>@recipe.Title</span>
+                </a>
             }
-        </ul>
+        </div>
     }
     else
     {

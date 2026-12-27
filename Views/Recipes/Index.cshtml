@@ -4,6 +4,7 @@
     var currentSort = ((ViewBag.SortOrder as string) ?? "recent").ToLower();
     var currentSearch = (ViewBag.SearchString as string) ?? "";
     var encodedSearch = Uri.EscapeDataString(currentSearch);
+    int currentPage = Convert.ToInt32(ViewBag.CurrentPage ?? 1);
     int lastPage = Convert.ToInt32(ViewBag.lastPage ?? 1);
 
     string PageUrl(int page)
@@ -17,77 +18,93 @@
     }
 }
 
-<h1 class="mb-4">Rețete RecipeBox</h1>
+<section class="rb-recipes-header mb-4">
+    <h1 class="rb-page-title mb-3">Rețete RecipeBox</h1>
+
+    @if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        <a asp-controller="Recipes" asp-action="New" class="rb-btn-add">Adaugă rețetă</a>
+    }
+</section>
 
 @if (ViewBag.Message != null)
 {
-    <div class="alert alert-success">@ViewBag.Message</div>
+    <div class="alert alert-success rb-alert mb-4">@ViewBag.Message</div>
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-        @if (User.Identity != null && User.Identity.IsAuthenticated)
-        {
-            <a asp-controller="Recipes" asp-action="New" class="btn btn-success">Adaugă rețetă</a>
-        }
-
-        <form method="get" asp-controller="Recipes" asp-action="Index" class="d-flex align-items-center gap-2 mb-0">
+<div class="rb-toolbar mb-4">
+    <div class="rb-toolbar-left">
+        <form method="get" asp-controller="Recipes" asp-action="Index" class="rb-sort-form mb-0">
             @if (!string.IsNullOrEmpty(currentSearch))
             {
                 <input type="hidden" name="searchString" value="@currentSearch" />
             }
-            <select name="sortOrder" class="form-select w-auto">
+            <select name="sortOrder" class="form-select rb-select w-auto">
                 <option value="recent" selected="@(currentSort != "popular")">Recente</option>
                 <option value="popular" selected="@(currentSort == "popular")">Populare</option>
             </select>
-            <button type="submit" class="btn btn-primary">Filtrează</button>
+            <button type="submit" class="rb-btn-secondary">Filtrează</button>
         </form>
     </div>
 
-    <form asp-controller="Recipes" asp-action="Index" method="get" class="d-flex gap-2" style="min-width: 280px; max-width: 480px; flex: 1;">
+    <form asp-controller="Recipes" asp-action="Index" method="get" class="rb-search-form">
         <input type="hidden" name="sortOrder" value="@currentSort" />
         <input type="text"
                name="searchString"
                value="@currentSearch"
-               class="form-control"
+               class="form-control rb-search-input"
                placeholder="Caută după titlu, ingredient sau descriere..." />
-        <button type="submit" class="btn btn-primary">Caută</button>
+        <button type="submit" class="rb-btn-primary">Caută</button>
         @if (!string.IsNullOrEmpty(currentSearch))
         {
-            <a asp-controller="Recipes" asp-action="Index" asp-route-sortOrder="@currentSort" class="btn btn-outline-secondary">Reset</a>
+            <a asp-controller="Recipes" asp-action="Index" asp-route-sortOrder="@currentSort" class="rb-btn-reset">Reset</a>
         }
     </form>
 </div>
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">
+    <div class="rb-empty-state">
         Nu s-a găsit nicio rețetă care să corespundă căutării.
     </div>
 }
 else
 {
-    <div class="row">
+    <div class="row row-cols-1 row-cols-md-3 g-4">
         @foreach (var recipe in Model)
         {
-            <div class="col-md-4 mb-4">
-                <div class="card h-100 shadow-sm">
+            <div class="col">
+                <article class="rb-recipe-card h-100">
                     @if (!string.IsNullOrEmpty(recipe.ImagePath))
                     {
-                        <img src="@recipe.ImagePath" class="card-img-top" alt="@recipe.Title" style="height: 200px; object-fit: cover;" />
+                        <div class="rb-recipe-media">
+                            <img src="@recipe.ImagePath" alt="@recipe.Title" />
+                        </div>
                     }
-                    <div class="card-body">
-                        <span class="badge bg-secondary mb-2">@recipe.Category?.CategoryName</span>
-                        <h5 class="card-title">@recipe.Title</h5>
-                        <p class="card-text">@recipe.Description</p>
+
+                    <div class="rb-recipe-body">
+                        @if (!string.IsNullOrWhiteSpace(recipe.Category?.CategoryName))
+                        {
+                            <span class="rb-recipe-badge">@recipe.Category!.CategoryName</span>
+                        }
+
+                        <h2 class="rb-recipe-title">@recipe.Title</h2>
+
+                        <p class="rb-recipe-desc">@recipe.Description</p>
+
+                        <div class="rb-recipe-footer">
+                            <div class="rb-recipe-meta">
+                                <span>⏱ @recipe.PrepTimeMinutes min</span>
+                                <span>&bull;</span>
+                                <span>👍 @(recipe.Votes?.Count ?? 0)</span>
+                            </div>
+
+                            <a asp-controller="Recipes" asp-action="Show" asp-route-id="@recipe.Id" class="rb-btn-recipe">
+                                Vezi rețeta
+                            </a>
+                        </div>
                     </div>
-                    <div class="card-footer d-flex justify-content-between align-items-center">
-                        <small class="text-muted">⏱ @recipe.PrepTimeMinutes min • 👍 @(recipe.Votes?.Count ?? 0)</small>
-                        <a asp-controller="Recipes" asp-action="Show" asp-route-id="@recipe.Id" class="btn btn-sm btn-primary">
-                            Vezi rețeta
-                        </a>
-                    </div>
-                </div>
+                </article>
             </div>
         }
     </div>
@@ -95,10 +112,10 @@ else
 
 @if (lastPage > 1)
 {
-    <div>
+    <div class="rb-pagination-wrap mt-5">
         <nav aria-label="Paginare rețete">
-            <ul class="pagination">
-                <li class="page-item">
+            <ul class="pagination rb-pagination mb-0">
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
                     <a class="page-link" href="@PageUrl(1)" aria-label="Previous">
                         <span aria-hidden="true">&laquo;</span>
                     </a>
@@ -106,12 +123,12 @@ else
 
                 @for (int i = 1; i <= lastPage; i++)
                 {
-                    <li class="page-item">
+                    <li class="page-item @(i == currentPage ? "active" : "")">
                         <a class="page-link" href="@PageUrl(i)">@i</a>
                     </li>
                 }
 
-                <li class="page-item">
+                <li class="page-item @(currentPage >= lastPage ? "disabled" : "")">
                     <a class="page-link" href="@PageUrl(lastPage)" aria-label="Next">
                         <span aria-hidden="true">&raquo;</span>
                     </a>

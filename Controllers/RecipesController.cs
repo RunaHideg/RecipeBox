@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox.Data;
 using RecipeBox.Models;
+using RecipeBox.Services.Ai;
 
 namespace RecipeBox.Controllers;
 
@@ -14,17 +15,20 @@ public class RecipesController : Controller
     private readonly IWebHostEnvironment _env;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly IRecipeAiService _aiService;
 
     public RecipesController(
         ApplicationDbContext context,
         IWebHostEnvironment env,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager)
+        RoleManager<IdentityRole> roleManager,
+        IRecipeAiService aiService)
     {
         db = context;
         _env = env;
         _userManager = userManager;
         _roleManager = roleManager;
+        _aiService = aiService;
     }
 
     private bool IsRecipeOwner(Recipe recipe)
@@ -62,14 +66,19 @@ public class RecipesController : Controller
 
         IQueryable<Recipe> recipes = db.Recipes
             .Include(r => r.Category)
-            .Include(r => r.Votes);
+            .Include(r => r.Votes)
+            .Include(r => r.RecipeTags)
+            .ThenInclude(rt => rt.Tag);
+
+        var tagTerm = term?.TrimStart('#');
 
         if (!string.IsNullOrEmpty(term))
         {
             recipes = recipes.Where(r =>
                 r.Title.Contains(term) ||
                 (r.Ingredients != null && r.Ingredients.Contains(term)) ||
-                (r.Description != null && r.Description.Contains(term)));
+                (r.Description != null && r.Description.Contains(term)) ||
+                r.RecipeTags.Any(rt => rt.Tag.Name.Contains(tagTerm!)));
         }
 
         sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "recent" : sortOrder.ToLower();
@@ -112,11 +121,13 @@ public class RecipesController : Controller
         var recipe = await db.Recipes
             .Include(r => r.Category)
             .Include(r => r.Votes)
+            .Include(r => r.RecipeTags)
+            .ThenInclude(rt => rt.Tag)
             .Include(r => r.User)
-                .ThenInclude(u => u!.Profile)
+            .ThenInclude(u => u!.Profile)
             .Include(r => r.Comments)
-                .ThenInclude(c => c.User)
-                    .ThenInclude(u => u!.Profile)
+            .ThenInclude(c => c.User)
+            .ThenInclude(u => u!.Profile)
             .FirstOrDefaultAsync(r => r.Id == id);
         if (recipe == null)
         {
@@ -169,11 +180,13 @@ public class RecipesController : Controller
         var recipe = await db.Recipes
             .Include(r => r.Category)
             .Include(r => r.User)
-                .ThenInclude(u => u!.Profile)
+            .ThenInclude(u => u!.Profile)
             .Include(r => r.Votes)
+            .Include(r => r.RecipeTags)
+            .ThenInclude(rt => rt.Tag)
             .Include(r => r.Comments)
-                .ThenInclude(c => c.User)
-                    .ThenInclude(u => u!.Profile)
+            .ThenInclude(c => c.User)
+            .ThenInclude(u => u!.Profile)
             .FirstOrDefaultAsync(r => r.Id == comm.RecipeId);
 
         if (recipe == null)
@@ -209,7 +222,7 @@ public class RecipesController : Controller
 
     [HttpPost]
     [Authorize]
-    public async Task<IActionResult> New(Recipe recipe, IFormFile? ImageFile)
+    public async Task<IActionResult> New(Recipe recipe, IFormFile? ImageFile, string? TagsInput)
     {
         var imagePath = await SaveImageAsync(ImageFile);
         if (ModelState.IsValid)
@@ -218,10 +231,13 @@ public class RecipesController : Controller
             recipe.UserId = _userManager.GetUserId(User);
             db.Recipes.Add(recipe);
             await db.SaveChangesAsync();
+
+            await SyncRecipeTagsAsync(recipe, TagsInput);
             return RedirectToAction("Index");
         }
 
         recipe.Categ = await GetAllCategories();
+        ViewBag.TagsInput = TagsInput;
         return View(recipe);
     }
 
@@ -229,7 +245,11 @@ public class RecipesController : Controller
     [Authorize]
     public async Task<IActionResult> Edit(int id)
     {
-        var recipe = await db.Recipes.FindAsync(id);
+        var recipe = await db.Recipes
+            .Include(r => r.RecipeTags)
+            .ThenInclude(rt => rt.Tag)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
         if (recipe == null)
             return NotFound();
 
@@ -237,13 +257,14 @@ public class RecipesController : Controller
             return Forbid();
 
         recipe.Categ = await GetAllCategories();
+        ViewBag.TagsInput = string.Join(", ", recipe.RecipeTags.Select(rt => rt.Tag.Name));
         return View(recipe);
     }
 
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Recipe requestRecipe, IFormFile? ImageFile)
+    public async Task<IActionResult> Edit(int id, Recipe requestRecipe, IFormFile? ImageFile, string? TagsInput)
     {
         var recipe = await db.Recipes.FindAsync(id);
         if (recipe == null)
@@ -270,10 +291,13 @@ public class RecipesController : Controller
 
             requestRecipe.ImagePath = recipe.ImagePath;
             await db.SaveChangesAsync();
+
+            await SyncRecipeTagsAsync(recipe, TagsInput);
             return RedirectToAction("Index");
         }
 
         requestRecipe.Categ = await GetAllCategories();
+        ViewBag.TagsInput = TagsInput;
         return View(requestRecipe);
     }
 
@@ -408,5 +432,80 @@ public class RecipesController : Controller
 
         await db.SaveChangesAsync();
         return RedirectToAction("Show", new { id });
+    }
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SuggestWithAi(
+        [FromBody] AiSuggestRequest request,
+        CancellationToken cancellationToken)
+    {
+        var categories = await db.Categories
+            .AsNoTracking()
+            .OrderBy(c => c.CategoryName)
+            .Select(c => new CategoryOptionDto
+            {
+                Id = c.Id,
+                Name = c.CategoryName
+            })
+            .ToListAsync(cancellationToken);
+
+        var result = await _aiService.SuggestAsync(
+            request?.Title,
+            request?.Ingredients,
+            categories,
+            cancellationToken);
+
+        return Ok(result);
+    }
+    [NonAction]
+    private async Task SyncRecipeTagsAsync(Recipe recipe, string? tagsInput)
+    {
+        var tagNames = (tagsInput ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => t.TrimStart('#').ToLowerInvariant())
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct()
+            .ToList();
+        
+        var existingLinks = await db.RecipeTags
+            .Where(rt => rt.RecipeId == recipe.Id)
+            .ToListAsync();
+
+        if (existingLinks.Any())
+        {
+            db.RecipeTags.RemoveRange(existingLinks);
+        }
+
+        if (tagNames.Count == 0)
+        {
+            await db.SaveChangesAsync();
+            return;
+        }
+        
+        var existingTags = await db.Tags
+            .Where(t => tagNames.Contains(t.Name.ToLower()))
+            .ToListAsync();
+
+        var existingTagMap = existingTags.ToDictionary(t => t.Name.ToLowerInvariant());
+        
+        foreach (var name in tagNames)
+        {
+            if (!existingTagMap.TryGetValue(name, out var tag))
+            {
+                tag = new Tag { Name = name };
+                db.Tags.Add(tag);
+                await db.SaveChangesAsync(); 
+                existingTagMap[name] = tag;
+            }
+
+            db.RecipeTags.Add(new RecipeTag
+            {
+                RecipeId = recipe.Id,
+                TagId = tag.Id
+            });
+        }
+
+        await db.SaveChangesAsync();
     }
 }

@@ -94,6 +94,16 @@
                     <span>•</span>
                     <span>👍 @(Model.Votes?.Count ?? 0) voturi</span>
                 </div>
+
+                @if (Model.RecipeTags != null && Model.RecipeTags.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        @foreach (var rt in Model.RecipeTags)
+                        {
+                            <span class="badge rounded-pill bg-light text-dark border">#@rt.Tag.Name</span>
+                        }
+                    </div>
+                }
             </div>
 
             <form asp-controller="Recipes" asp-action="ToggleVote" asp-route-id="@Model.Id" method="post" class="d-inline">

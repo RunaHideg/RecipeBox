@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox.Data;
 using RecipeBox.Models;
+using RecipeBox.Services.Ai;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,8 +17,12 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.R
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<GoogleAiOptions>(
+    builder.Configuration.GetSection("GoogleAI"));
 
+builder.Services.AddHttpClient<IRecipeAiService, RecipeAiService>();
 var app = builder.Build();
+
 
 using (var scope = app.Services.CreateScope())
 {

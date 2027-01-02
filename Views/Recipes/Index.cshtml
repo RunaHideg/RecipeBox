@@ -92,6 +92,16 @@ else
 
                         <p class="rb-recipe-desc">@recipe.Description</p>
 
+                        @if (recipe.RecipeTags != null && recipe.RecipeTags.Any())
+                        {
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                @foreach (var rt in recipe.RecipeTags.Take(3))
+                                {
+                                    <span class="badge rounded-pill bg-light text-dark border">#@rt.Tag.Name</span>
+                                }
+                            </div>
+                        }
+
                         <div class="rb-recipe-footer">
                             <div class="rb-recipe-meta">
                                 <span>⏱ @recipe.PrepTimeMinutes min</span>

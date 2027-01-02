@@ -7,6 +7,8 @@
 <h2>Adaugă rețetă</h2>
 
 <form asp-action="New" method="post" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+
     <div class="mb-3">
         <label asp-for="Title" class="form-label">Titlu rețetă</label>
         <input asp-for="Title" class="form-control" />
@@ -19,6 +21,19 @@
             <option value="">-- Selectează categoria --</option>
         </select>
         <span asp-validation-for="CategoryId" class="text-danger"></span>
+
+        <div class="mt-2" id="ai-suggest-box">
+            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-ai-suggest">
+                Sugerează cu AI
+            </button>
+            <span class="ms-2 small text-muted" id="ai-status"></span>
+            <div class="mt-2 d-flex flex-wrap gap-2" id="ai-results"></div>
+        </div>
+        <div class="mt-2">
+            <label for="TagsInput" class="form-label">Tag-uri (separate prin virgulă)</label>
+            <input type="text" id="TagsInput" name="TagsInput" value="@ViewBag.TagsInput"
+                   class="form-control" placeholder="ex: rapid, gustare, vegetarian" />
+        </div>
     </div>
 
     <div class="mb-3">
@@ -45,8 +60,8 @@
             <input asp-for="Servings" type="number" class="form-control" />
             <span asp-validation-for="Servings" class="text-danger"></span>
         </div>
-        
     </div>
+
     <div class="mb-3">
         <label class="form-label">Imagine rețetă</label>
         <input type="file" name="ImageFile" accept="image/*" class="form-control" />
@@ -58,7 +73,96 @@
         <input asp-for="VideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
         <span asp-validation-for="VideoUrl" class="text-danger"></span>
     </div>
-    
+
     <button type="submit" class="btn btn-success">Salvează rețeta</button>
     <a asp-action="Index" class="btn btn-secondary">Înapoi</a>
 </form>
+
+@section Scripts {
+    <script>
+        (() => {
+            const btn = document.getElementById("btn-ai-suggest");
+            const statusEl = document.getElementById("ai-status");
+            const resultsEl = document.getElementById("ai-results");
+            if (!btn) return;
+
+            btn.addEventListener("click", async () => {
+                const titleInput = document.querySelector('[name="Title"]');
+                const ingredientsInput = document.querySelector('[name="Ingredients"]');
+                const categorySelect = document.querySelector('[name="CategoryId"]');
+                const tagsInput = document.getElementById("TagsInput");
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+
+                btn.disabled = true;
+                statusEl.textContent = "Se caută sugestii...";
+                resultsEl.innerHTML = "";
+
+                try {
+                    const response = await fetch('@Url.Action("SuggestWithAi", "Recipes")', {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": tokenInput ? tokenInput.value : ""
+                        },
+                        body: JSON.stringify({
+                            title: titleInput ? titleInput.value : "",
+                            ingredients: ingredientsInput ? ingredientsInput.value : ""
+                        })
+                    });
+
+                    if (!response.ok) {
+                        statusEl.textContent = "Nu am putut obține sugestii AI.";
+                        return;
+                    }
+
+                    const data = await response.json();
+                    statusEl.textContent = data.warning || "";
+
+                    const categories = data.suggestedCategories || [];
+                    const tags = data.suggestedTags || [];
+
+                    categories.forEach(cat => {
+                        const chip = document.createElement("button");
+                        chip.type = "button";
+                        chip.className = "btn btn-sm btn-outline-success";
+                        chip.textContent = `Aplică categoria: ${cat.name}`;
+                        chip.addEventListener("click", () => {
+                            if (categorySelect) {
+                                categorySelect.value = String(cat.id);
+                                categorySelect.dispatchEvent(new Event("change"));
+                            }
+                        });
+                        resultsEl.appendChild(chip);
+                    });
+
+                    tags.forEach(tag => {
+                        const chip = document.createElement("button");
+                        chip.type = "button";
+                        chip.className = "btn btn-sm btn-outline-secondary";
+                        chip.textContent = `+ #${tag}`;
+                        chip.addEventListener("click", () => {
+                            if (!tagsInput) return;
+                            const current = tagsInput.value
+                                .split(",")
+                                .map(t => t.trim().toLowerCase())
+                                .filter(Boolean);
+                            if (!current.includes(tag.toLowerCase())) {
+                                current.push(tag.toLowerCase());
+                                tagsInput.value = current.join(", ");
+                            }
+                        });
+                        resultsEl.appendChild(chip);
+                    });
+
+                    if (categories.length === 0 && tags.length === 0 && !data.warning) {
+                        statusEl.textContent = "Nu s-au găsit sugestii noi.";
+                    }
+                } catch {
+                    statusEl.textContent = "Eroare de rețea la apelul AI.";
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        })();
+    </script>
+}
